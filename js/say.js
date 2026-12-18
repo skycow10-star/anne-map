@@ -12,7 +12,7 @@ const SAY = {
   station:[["inner", "happy", null, "여기서 아저씨를 기다리던 날이 벌써 옛날 같아.\n그때는 이렇게 될 줄 몰랐는데!"]],
   avenue:[["inner", "dreamy", null, "'{avenue}'의 꽃이 하나둘 지고 있어.\n꽃잎이 눈처럼 내려."]],
   pond:[["inner", "dreamy", null, "'{pond}'에 오리 가족이 헤엄쳐 가.\n엄마 오리가 앞장서고 아기 오리가 졸졸."]],
-  lynde:[["inner", "sad", null, "린드 부인 댁이야. 창문 커튼이 살짝 움직였어.\n…아직은 들어가고 싶지 않아."], {when:() => S.qi > 4, w:"lynde", f:"happy", o:"lynde", t:"\"오, 앤이로구나. 수선화는 잘 꽂아 두었니?\""}]
+  lynde:[["inner", "sad", null, "린드 부인 댁이야. 창문 커튼이 살짝 움직였어.\n…아직은 들어가고 싶지 않아."], {when:() => S.qi > 3, w:"lynde", f:"happy", o:"lynde", t:"\"오, 앤이로구나. 수선화는 잘 꽂아 두었니?\""}]
 },
 3:{
   lynde:[["lynde", "happy", "lynde", "\"앤, 꽃 모자 이야기 들었다.\n교회에 꽃밭을 이고 온 아이는 처음이라더구나!\""]],
