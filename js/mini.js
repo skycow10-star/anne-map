@@ -11,7 +11,7 @@ let MTIMERS = [];
 function every(ms, fn){ const h = setInterval(() => { if(!PORTRAIT.matches) fn(); }, ms / FAST); MTIMERS.push(h); return () => clearInterval(h); }
 function miniStopAll(){ MTIMERS.forEach(clearInterval); MTIMERS = []; }
 function panel(api, html){ api.field.innerHTML = `<div class="mpanel">${html}</div>`; return api.field.firstElementChild; }
-function popAt(api, x, y, txt){ if(/!|요/.test(txt) && !/앗|음매|천천히|없어요|막혔|삐뚤|벗어/.test(txt)) SFX.pop(); const p = document.createElement("div"); p.className = "pop"; p.textContent = txt;
+function popAt(api, x, y, txt, quiet){ if(!quiet && /!|요/.test(txt) && !/앗|음매|천천히|없어요|막혔|삐뚤|벗어/.test(txt)) SFX.pop(); const p = document.createElement("div"); p.className = "pop"; p.textContent = txt;
   p.style.left = Math.min(innerWidth - 180, Math.max(8, x - 40)) + "px"; p.style.top = y + "px"; api.field.appendChild(p); setTimeout(() => p.remove(), 1200); }
 
 /* 날아오는 것 잡기: items:[{img|e, say}], time, goal:[2별,3별] */
@@ -65,7 +65,7 @@ MINI.order = (m, api) => {
   api.hud(m.say || "알맞은 순서대로 눌러요");
   $("oc").innerHTML = shuffle(m.steps.map((s, i) => ({s, i})).concat((m.decoys || []).map(s => ({s, i:-1})))).map(o => `<button data-i="${o.i}">${esc(o.s)}</button>`).join("");
   p.querySelectorAll("#oc button").forEach(b => b.onclick = e => {
-    if(+b.dataset.i < 0){ miss++; b.classList.add("no"); popAt(api, e.clientX - 40, e.clientY - 70, m.decoyNo || "그 말은 어울리지 않아요"); setTimeout(() => b.classList.add("used"), 450); return; }
+    if(+b.dataset.i < 0){ miss++; b.classList.add("no"); popAt(api, e.clientX - 40, e.clientY - 70, m.decoyNo || "그 말은 어울리지 않아요", true); setTimeout(() => b.classList.add("used"), 450); return; }
     if(+b.dataset.i === k){ b.classList.add("used"); $("ob").insertAdjacentHTML("beforeend", `<span>${esc(m.steps[k])}</span>`); k++;
       if(k >= m.steps.length) setTimeout(() => api.end(miss === 0 ? 3 : miss <= 2 ? 2 : 1, miss === 0 ? "한 번에 다 맞혔어요!" : `${miss}번 헷갈렸지만 해냈어요.`), 500); }
     else { miss++; b.classList.add("no"); setTimeout(() => b.classList.remove("no"), 400); }
@@ -89,7 +89,7 @@ MINI.pick = (m, api) => {
     const res = (ok, b, why) => { if(done) return; done = true; if(stopR) stopR();
       if(b) b.classList.add(ok ? "ok" : "no"); if(!b && !ok) SFX.no(); if(ok) me++; else if(m.rival && why !== "slow") them++;
       if(why === "slow") them++;
-      const line = ok ? R.yes : R.no; if(line) popAt(api, innerWidth / 2 - 60, innerHeight * .2, line);
+      const line = ok ? R.yes : R.no; if(line) popAt(api, innerWidth / 2 - 60, innerHeight * .2, line, !ok);
       setTimeout(() => { r++; draw(); }, line ? 1300 : 700); };
     p.querySelectorAll(".chips button").forEach(b => b.onclick = () => res(!!R.opts[+b.dataset.i].ok, b));
     if(m.rival){ let t = 0; const sec = (m.rival.sec || 7) * 10; stopR = every(100, () => { t++; const rv = $("rv"); if(rv) rv.style.width = (t / sec * 100) + "%"; if(t >= sec) res(false, null, "slow"); }); }
@@ -217,7 +217,7 @@ MINI.pour = (m, api) => {
   const end = () => { if(!pouring) return; pouring = false; slot(c).classList.remove("pour"); drip = m.drip || 380; };
   const judge = () => { wait = true; const cp = cups[c], v = lv[c], ok = v >= cp.lo && v <= cp.hi; if(ok) good++;
     const r = slot(c).getBoundingClientRect(); slot(c).querySelector(".tp-mark").textContent = ok ? "♥" : v > cp.hi ? "넘침" : "조금";
-    slot(c).classList.add(ok ? "ok" : "no"); popAt(api, r.left + r.width / 2 - 50, r.top + 10, ok ? (m.yes || "딱 좋아요!") : v > cp.hi ? (m.over || "넘쳤어요!") : (m.less || "조금 모자라요"));
+    slot(c).classList.add(ok ? "ok" : "no"); popAt(api, r.left + r.width / 2 - 50, r.top + 10, ok ? (m.yes || "딱 좋아요!") : v > cp.hi ? (m.over || "넘쳤어요!") : (m.less || "조금 모자라요"), !ok);
     c++; msg(); setTimeout(() => { if(c >= n){ over = true; stop(); removeEventListener("keydown", kd); removeEventListener("keyup", ku);
       api.end(good >= n ? 3 : good >= n - 1 ? 2 : 1, `${n}잔 중 ${good}잔을 잘 따랐어요.`); } else go(c); }, 1000); };
   const b = $("pb"); b.onpointerdown = start; b.onpointerup = end; b.onpointerleave = end; b.onpointercancel = end;
@@ -371,7 +371,7 @@ MINI.slots = (m, api) => {
   const check = () => { busy2 = true; const wrong = fill.map((j, i) => cards[j].k !== i);
     if(!wrong.some(Boolean)){ slots.forEach(s => s.classList.add("ok")); setTimeout(() => api.end(miss === 0 ? 3 : miss <= 2 ? 2 : 1, miss === 0 ? "한 번에 맞혔어요!" : `${miss}번 고쳐서 해냈어요.`), 900); return; }
     miss++; wrong.forEach((w, i) => w && slots[i].classList.add("no"));
-    popAt(api, innerWidth / 2 - 80, innerHeight * .25, m.no || "순서가 조금 달라요. 다시 생각해 봐요");
+    popAt(api, innerWidth / 2 - 80, innerHeight * .25, m.no || "순서가 조금 달라요. 다시 생각해 봐요", true);
     setTimeout(() => { wrong.forEach((w, i) => { slots[i].classList.remove("no"); if(w) back(i); }); busy2 = false; }, 1100); };
 };
 
@@ -422,7 +422,7 @@ MINI.shelf = (m, api) => {
     if(o.goal){ over = true; b.classList.add("ok"); popAt(api, e.clientX - 40, e.clientY - 80, m.yes || "이 병이에요!");
       setTimeout(() => api.end(miss === 0 ? 3 : miss === 1 ? 2 : 1, miss === 0 ? "한 번에 찾았어요!" : `${miss}번 헷갈렸지만 찾았어요.`), 1100); return; }
     miss++; busy = true; b.classList.add("no");
-    popAt(api, e.clientX - 60, e.clientY - 80, o.c !== "red" ? "빨간 병이 아니에요" : i !== SH ? `여긴 ${NM[i]} 칸이에요` : "아까 본 모양과 달라요");
+    popAt(api, e.clientX - 60, e.clientY - 80, o.c !== "red" ? "빨간 병이 아니에요" : i !== SH ? `여긴 ${NM[i]} 칸이에요` : "아까 본 모양과 달라요", true);
     if(miss >= tries){ over = true; setTimeout(() => { const g = cb.querySelector(`#cr${SH} .cb-b:nth-child(${cur[SH].findIndex(x => x.goal) + 1})`); if(g) g.classList.add("hint");
       setTimeout(() => api.end(1, "아주머니가 말씀하신 병은 이거였어요."), 1600); }, 700); return; }
     setTimeout(() => { door(false); api.hud("한 번 더 보여 줄게요"); setTimeout(() => show(first, Math.max(1.5, peek * .6), ask), 700 / FAST); }, 900); });
@@ -463,7 +463,7 @@ MINI.recipe = (m, api) => {
   api.field.querySelectorAll(".rc-it").forEach(b => b.onclick = e => { if(busy || k >= m.steps.length) return;
     const nm = b.dataset.n, want = m.steps[k];
     if(nm !== want.t){ miss++; b.classList.remove("no"); void b.offsetWidth; b.classList.add("no");
-      popAt(api, e.clientX - 60, e.clientY - 70, want.n > 1 && cnt > 0 ? `${want.t} ${want.n}개를 먼저 다 넣어요` : m.steps.some(x => x.t === nm) ? "요리책 순서가 아니에요" : "요리책에 없는 재료예요"); return; }
+      popAt(api, e.clientX - 60, e.clientY - 70, want.n > 1 && cnt > 0 ? `${want.t} ${want.n}개를 먼저 다 넣어요` : m.steps.some(x => x.t === nm) ? "요리책 순서가 아니에요" : "요리책에 없는 재료예요", true); return; }
     const go = () => { cnt++; b.classList.remove("ok"); void b.offsetWidth; b.classList.add("ok"); popAt(api, e.clientX - 30, e.clientY - 70, want.n > 1 ? `${cnt}개!` : "넣었어요!");
       if(cnt >= (want.n || 1)){ k++; cnt = 0; } mark(); if(k >= m.steps.length) finish(); };
     if(want.ask && m.ask && asked === null) askNow(go); else go(); });
@@ -631,7 +631,7 @@ MINI.mappick = (m, api) => {
     api.hud(""); };
   api.field.querySelectorAll(".mp-dot").forEach(b => b.onclick = e => { if(busy) return; busy = true; const want = rounds[r].key, hit = b.dataset.k === want;
     if(hit){ ok++; b.classList.add("ok"); popAt(api, e.clientX - 40, e.clientY - 60, "맞아요!"); }
-    else { b.classList.add("no"); const t = api.field.querySelector(`.mp-dot[data-k="${want}"]`); t && t.classList.add("ok"); popAt(api, e.clientX - 40, e.clientY - 60, `여기는 ${S.names[b.dataset.k] || P[b.dataset.k].name}`); }
+    else { b.classList.add("no"); const t = api.field.querySelector(`.mp-dot[data-k="${want}"]`); t && t.classList.add("ok"); popAt(api, e.clientX - 40, e.clientY - 60, `여기는 ${S.names[b.dataset.k] || P[b.dataset.k].name}`, true); }
     setTimeout(() => { api.field.querySelectorAll(".mp-dot").forEach(x => x.classList.remove("ok", "no")); r++; busy = false; draw(); }, 1300); });
   draw();
 };
