@@ -81,6 +81,10 @@ try{ const d = JSON.parse(localStorage.getItem("anneMap2") || "null"); if(d && d
 if(!S.tips) S.tips = {};
 if(S.qi > 0 || S.ch > 1){ S.tips.map = S.tips.talk = true; }
 Object.entries(S.res || {}).forEach(([n, r]) => { S.seen[n + "_" + r.e] = true; });
+/* 할 일 도중 창을 닫았다 다시 열면, 그 할 일에서 쌓인 점수·마음·물건을 할 일 시작 때로 되돌려요(다시 하면 처음부터 쌓이니까) */
+const QKEYS = ["tally", "hearts", "met", "items", "hidden", "got", "names", "fail"];
+function questUndo(){ const z = S.qsnap; delete S.qsnap; if(z && z.d && z.ch === S.ch && z.qi === S.qi) Object.assign(S, z.d); }
+if(S.qsnap){ questUndo(); try{ localStorage.setItem("anneMap2", JSON.stringify(S)); }catch(e){} }
 
 const C = () => CH[S.ch];
 const quest = () => C() && C().quests[S.qi];
@@ -92,7 +96,9 @@ function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("on"
 const toastQ = []; let toastBusy = false;
 function note(m){ if(toastQ.length > 2) toastQ.shift(); toastQ.push(m); if(!toastBusy) nextNote(); }
 function nextNote(){ const m = toastQ.shift(); if(!m){ toastBusy = false; return; } toastBusy = true; toast(m); setTimeout(nextNote, 2000); }
-function popCard(html, ok, full){ $("pop").classList.remove("lt"); $("pop").style.background = ""; $("popIn").innerHTML = html; $("pop").classList.toggle("full", !!full); $("pop").classList.add("on"); const b = $("pOk"); if(b) b.onclick = () => { $("pop").classList.remove("on"); ok && ok(); }; }
+/* 표지·반짝이 수첩·앨범(화면을 덮는 판)이 열려 있을 때 연 카드는 그 판 위로(top). 카드를 먼저 열고 그 위에 앨범을 연 경우는 앨범이 위 */
+function popCard(html, ok, full){ $("pop").classList.remove("lt"); $("pop").style.background = ""; $("popIn").innerHTML = html; $("pop").classList.toggle("full", !!full);
+  $("pop").classList.toggle("top", ["cover", "book", "album"].some(id => $(id) && $(id).classList.contains("on"))); $("pop").classList.add("on"); const b = $("pOk"); if(b) b.onclick = () => { $("pop").classList.remove("on"); ok && ok(); }; }
 function closeCard(){ $("pop").classList.remove("on"); }
 function hudTitle(){ $("hudT").textContent = C() ? `${S.ch}장 · ${C().title}` : "앤의 에이번리 산책"; }
 function hud(){
@@ -132,7 +138,12 @@ function pinFlip(){ if(!$("map").classList.contains("on")) return;
     const flip = r.top < 0 || (under && r.top < barBot + 4);
     const nm = [...$("names").children][[...$("pins").children].indexOf(g)], k = g.dataset.k;
     /* .dot에는 통통 튀는 CSS 애니메이션이 있어서, 뒤집기는 안쪽 그림마다 따로 */
-    if(flip){ [...dot.children].forEach(c => c.setAttribute("transform", c.tagName === "text" ? "translate(0 92)" : "scale(1 -1)")); if(nm) nm.setAttribute("y", P[k].y + 92); }
+    if(flip){ const set = (d) => [...dot.children].forEach(c => c.setAttribute("transform", c.tagName === "text" ? `translate(0 ${92 + d})` : `translate(0 ${d}) scale(1 -1)`));
+      set(0);
+      /* 거꾸로 매달아도 아주 낮은 화면(844×330 등)에서는 여전히 단추 줄 밑에 깔려요. 그러면 단추 줄 아래까지 더 내려 매달아요. */
+      let d = 0; const r2 = dot.getBoundingClientRect(), sy = (g.getScreenCTM() || {d:1}).d || 1;
+      if(bars.some(b => r2.right > b.left - 4 && r2.left < b.right + 4 && r2.top < b.bottom + 4) && r2.top < barBot + 4){ d = Math.ceil((barBot + 6 - r2.top) / sy); set(d); }
+      if(nm) nm.setAttribute("y", P[k].y + 92 + d); }
     else if(nm) nm.setAttribute("y", P[k].y + 36); });
   /* 아래 '할 일' 띠가 핀이나 장소 이름을 가리면 가운데 -> 오른쪽 -> 왼쪽 중 안 가리는 자리로 옮겨요 */
   const qb = $("quest"); if(!qb || !qb.textContent) return;
@@ -188,6 +199,11 @@ function walk(pts, done){
     if(f < 1) requestAnimationFrame(tick); else { walking = false; done(); } };
   requestAnimationFrame(tick);
 }
+/* 할 일을 시작할 때 바뀔 값들을 기억해 두고(S.qsnap), 마음 대결 카드도 새로 */
+function questStart(q){ S.qsnap = {ch:S.ch, qi:S.qi, d:JSON.parse(JSON.stringify(QKEYS.reduce((o, k) => (o[k] = S[k], o), {})))}; duelReset(q.nodes); saveS(); }
+function duelReset(a){ (a || []).forEach(n => { if(!n || typeof n !== "object" || Array.isArray(n)) return;
+  if(n.duel){ n.duel._s = null; duelReset(n.duel.win); duelReset(n.duel.lose); }
+  (n.opts || []).forEach(o => duelReset(o.then)); duelReset(n.good); duelReset(n.bad); }); }
 /* 이야기 때문에 잠깐 못 가는 곳: 지금 할 일의 lock:{only:[장소], except:[장소], why:"이유"} */
 function blocked(k){ const q = quest(), L = q && q.lock; if(!L || k === q.at) return false;
   if(L.only) return L.only.includes(k); if(L.except) return !L.except.includes(k); return false; }
@@ -199,7 +215,7 @@ function go(k){
   const pts = S.at && P[S.at] && S.at !== k ? route(S.at, k) : null;
   const arrive = () => { S.at = k; saveS(); drawMap();
   setTimeout(() => { busy = false;
-    if(q && q.at === k) playScene(q.nodes, q.bg || placeBg(k), q.stage, true);
+    if(q && q.at === k){ questStart(q); playScene(q.nodes, q.bg || placeBg(k), q.stage, true); }
     else { const own = typeof SAY !== "undefined" && SAY[S.ch] && SAY[S.ch][k];
       const lines = p.say || ["여기도 좋은 곳이야."];
       const first = own ? own : [{w:"inner", f:"happy", t:lines[Math.random() * lines.length | 0]}];
@@ -228,7 +244,7 @@ function setBg(k){ const el = $("bg"); el.style.backgroundImage = k ? `url(${IMG
 /* 감정 카메라: 화나면 살짝 흔들리고, 놀라면 톡 다가가요 */
 function cam(kind){ const p = $("place"); p.classList.remove("cam-shake", "cam-punch"); void p.offsetWidth; p.classList.add("cam-" + kind); setTimeout(() => p.classList.remove("cam-" + kind), 500); }
 function step(){
-  $("duel").classList.remove("on");
+  $("duel").classList.remove("on"); const chx = $("ch"); chx.style.top = chx.style.bottom = ""; chx.classList.remove("two", "tiny");
   const n = Q[qi]; if(!n){ endScene(); return; }
   if(n.do){ n.do(); qi++; step(); return; }
   if(n.when && !n.when()){ qi++; step(); return; }
@@ -282,7 +298,7 @@ function advance(){ if(!S.tips.talk && qi >= 2){ S.tips.talk = true; $("nx").tex
 
 function endScene(){
   if(!isQuest){ show("map"); drawMap(); return; }
-  isQuest = false; S.qi++; saveS();
+  isQuest = false; delete S.qsnap; S.qi++; saveS();
   if(S.qi >= C().quests.length){ chapterEnd(); return; }
   show("map"); drawMap(); setTimeout(() => note(`📒 새 할 일: ${fill(quest().label)}`), 300);
 }
@@ -290,9 +306,9 @@ function endScene(){
 /* ---------- 미니게임 연결 ---------- */
 /* 장소 배경: 그 장의 계절 배경(bgS) > 겨울 배경(bgW) > 기본 */
 const placeBg = k => { const p = P[k], se = C() && C().season; return (p.bgS && p.bgS[se]) || (se === "winter" && p.bgW) || p.bg; };
-function runMini(n){
+function runMini(n, best = 0){   /* best: '한 번 더'로 다시 할 때, 이번 미니게임에서 앞서 받은 가장 높은 별 */
   const m = n.mini; show("mini"); $("hudT").textContent = "미니게임 · " + m.title;
-  const mini = $("mini"); mini.style.backgroundImage = m.bg === false ? "none" : `url(${IMG(m.bg || curBg)})`; mini.classList.toggle("roll", !!m.roll);
+  const mini = $("mini"); mini.style.backgroundImage = m.bg === false ? "none" : `url(${IMG(m.bg || curBg)})`; mini.classList.toggle("roll", !!m.roll); mini.classList.toggle("k-dz", m.kind === "decorate");
   miniStopAll(); const of = $("field"), nf = of.cloneNode(false); of.replaceWith(nf); $("mh").textContent = "";   /* 새 판: 이전 놀이가 남긴 타이머·글은 떼어 낸 옛 판에만 닿음 */
   const ses = runMini.ses = (runMini.ses || 0) + 1, live = () => ses === runMini.ses;
   let rollOn = !!m.roll, rx = 0, last = 0;
@@ -305,9 +321,14 @@ function runMini(n){
         nf.innerHTML = ""; rollOn = false; mini.classList.remove("roll");
         st = Math.max(1, Math.min(3, st)); const id = m.id || ("m" + S.ch + "_" + S.qi); S.stars[id] = Math.max(S.stars[id] || 0, st); saveS();
         const line = (m.res && m.res[st]) || msg || ""; SFX.stars(st); setTimeout(() => { for(let k = 0; k < st; k++) setTimeout(() => burst(innerWidth / 2 + (k - (st - 1) / 2) * 40, innerHeight * .32, 10), 120 + k * 220); }, 50);
-        popCard(`<span class="lab">미니게임 끝</span><h2>${"⭐".repeat(st)}${"☆".repeat(3 - st)}</h2>${msg && m.res ? `<p>${esc(msg)}</p>` : ""}<p>${esc(line)}</p><button class="big-btn sub" id="pOk">이야기 계속하기</button>`, () => {
-          hudTitle(); const add = st >= 2 ? n.good : n.bad; if(n.eff2 && st >= 2) eff(n.eff2);
+        /* 별이 3개가 아니면 '한 번 더'. 별은 가장 높은 것만 남고, 이야기(good/bad)와 eff2도 이번 미니게임에서 해 본 판 중 가장 높은 별로 골라요.
+           하트·eff2는 '이야기 계속하기'를 누를 때 한 번만 적용돼요 */
+        const top = Math.max(best, st);
+        popCard(`<span class="lab">미니게임 끝</span><h2>${"⭐".repeat(st)}${"☆".repeat(3 - st)}</h2>${msg && m.res ? `<p>${esc(msg)}</p>` : ""}<p>${esc(line)}</p>
+          <div class="btns">${st < 3 ? `<button class="big-btn ghost" id="pAgain">한 번 더 해 볼래요</button>` : ""}<button class="big-btn sub" id="pOk">이야기 계속하기</button></div>`, () => {
+          hudTitle(); const add = top >= 2 ? n.good : n.bad; if(n.eff2 && top >= 2) eff(n.eff2);
           Q = (add || []).map(norm).concat(Q.slice(qi + 1)); qi = 0; show("place"); step(); });
+        if($("pAgain")) $("pAgain").onclick = () => { closeCard(); SFX.ok(); runMini(n, top); };
       }});
   });
 }
@@ -322,6 +343,7 @@ function runDuel(n){
   $("txt").textContent = fill(s.turn === 0 ? d.open : s.last);
   const left = d.cards.filter((c, i) => !s.used.includes(i));
   $("ch").innerHTML = `<div class="opts">${d.cards.map((c, i) => s.used.includes(i) ? "" : `<button data-i="${i}"><small>${esc(c.k)}</small>${esc(c.t)}</button>`).join("")}</div>`;
+  fitDuel();
   $("ch").querySelectorAll("button").forEach(b => b.onclick = e => { e.stopPropagation(); const i = +b.dataset.i, c = d.cards[i];
     s.used.push(i); s.turn++; s.melt = Math.max(0, Math.min(need, s.melt + (c.d || 0))); s.last = c.r;
     $("duelBar").style.width = (s.melt / need * 100) + "%";
@@ -339,6 +361,14 @@ function runDuel(n){
     Q = after.map(norm).concat(Q.slice(qi + 1)); qi = 0; step();
   });
 }
+
+/* 마음 대결 카드가 위 단추줄·마음 막대·대사창을 덮지 않게: 막대 아래부터 대사창 위까지만 쓰고, 모자라면 두 줄(two)·작은 글씨(tiny)로 */
+function fitDuel(){ const ch = $("ch"), o = ch.firstElementChild; if(!$("duel").classList.contains("on") || !o) return;
+  const pl = $("place").getBoundingClientRect(), du = $("duel").getBoundingClientRect(), bx = $("box").getBoundingClientRect();
+  ch.style.top = Math.round(du.bottom - pl.top + 6) + "px"; ch.style.bottom = Math.round(pl.bottom - bx.top + 6) + "px"; ch.classList.remove("two", "tiny");
+  if(o.offsetHeight > ch.clientHeight) ch.classList.add("two");
+  if(o.offsetHeight > ch.clientHeight) ch.classList.add("tiny"); }
+addEventListener("resize", () => setTimeout(fitDuel, 150));
 
 /* ---------- 장 시작·끝 ---------- */
 function chapterIntro(){
@@ -364,7 +394,8 @@ function chapterEnd(){
     ${hidAll.length ? `<dt>✨ 숨은 장면</dt><dd>${hidGot}/${hidAll.length}</dd>` : ""}</dl>
     ${got ? `<div class="gotrow"><span>이번 장에서 모은 것</span><div>${got}</div></div>` : ""}
     <p style="font-size:14px">${esc(c.teaser)}</p>
-    <div class="btns"><button class="big-btn" id="pOk">${S.ch >= 10 ? "이야기를 마치며" : S.over ? "앤의 편지로 돌아가기" : "다음 장으로"}</button><button class="big-btn ghost" id="pAl">앨범</button></div>`, () => {
+    <div class="btns"><button class="big-btn" id="pOk">${S.back ? "하던 곳으로 돌아가기" : S.ch >= 10 ? "이야기를 마치며" : S.over ? "앤의 편지로 돌아가기" : "다음 장으로"}</button><button class="big-btn ghost" id="pAl">앨범</button></div>`, () => {
+      if(S.back){ resumeAt(S.back); return; }
       if(S.ch >= 10){ finale(); return; }
       if(S.over){ annLetter(); return; }
       S.ch++; S.qi = 0; S.max = Math.max(S.max, S.ch); S.tally = {canon:0, imag:0, bal:0}; saveS(); chapterIntro(); }, true);
@@ -420,7 +451,7 @@ function annLetter(){
     <div class="btns"><button class="big-btn ghost" id="ltAl">나의 앨범</button><button class="big-btn sub" id="ltPick">다른 길 가 보기</button><button class="big-btn ghost" id="pRe">처음부터</button></div>
     <p class="lt-maker">만든이 하늘소</p></div>`, null);
   $("pop").classList.add("lt"); $("pop").style.background = `linear-gradient(rgba(40,25,12,.45),rgba(40,25,12,.45)),url(${IMG("ed_ch10_" + big)}) center/cover`;
-  $("ltAl").onclick = () => album(); $("ltPick").onclick = () => { $("pop").classList.remove("lt"); chapterPick(); }; $("pRe").onclick = restart;
+  $("ltAl").onclick = () => album(); $("ltPick").onclick = () => { $("pop").classList.remove("lt"); chapterPick(); }; $("pRe").onclick = () => confirmNew(annLetter);
 }
 function restart(){ S = FRESH(); saveS(); closeCard(); location.reload(); }
 
@@ -462,11 +493,20 @@ function album(ch){
   $("album").classList.add("on");
 }
 
+/* 하던 장(cur)을 두고 지난 장을 다시 하면, 하던 자리를 S.back에 기억해 두었다가 그 장이 끝나면 돌아가요. 하던 장을 고르면 하던 곳에서 이어서 */
 function chapterPick(){
-  const list = CH.slice(1).map((c, i) => `<button data-n="${i + 1}" ${i + 1 > S.max ? "disabled" : ""}><b>${i + 1}장 · ${esc(c.title)}</b>${S.res[i + 1] ? esc(S.res[i + 1].title) : i + 1 > S.max ? "아직 못 가요" : "하는 중"}</button>`).join("");
-  popCard(`<h2>장 고르기</h2><p>지난 장을 다시 할 수 있어요. 이름·가방·마음은 그대로 남아요.</p><div class="chlist">${list}</div><button class="big-btn ghost" id="pOk">닫기</button>`);
-  document.querySelectorAll(".chlist button").forEach(b => b.onclick = () => { S.ch = +b.dataset.n; S.qi = 0; S.tally = {canon:0, imag:0, bal:0}; S.at = C().quests[0].at; saveS(); closeCard(); $("cover").classList.remove("on"); chapterIntro(); });
+  const cur = S.back || (S.over ? null : {ch:S.ch, qi:S.qi, at:S.at, tally:{...S.tally}});
+  const list = CH.slice(1).map((c, i) => `<button data-n="${i + 1}" ${i + 1 > S.max ? "disabled" : ""}><b>${i + 1}장 · ${esc(c.title)}</b>${cur && cur.ch === i + 1 ? "하던 곳에서 이어서" : S.res[i + 1] ? esc(S.res[i + 1].title) : i + 1 > S.max ? "아직 못 가요" : "하는 중"}</button>`).join("");
+  popCard(`<h2>장 고르기</h2><p>지난 장을 다시 할 수 있어요. 이름·가방·마음은 그대로 남아요.${cur ? " 다 하면 하던 곳으로 돌아와요." : ""}</p><div class="chlist">${list}</div><button class="big-btn ghost" id="pOk">닫기</button>`);
+  document.querySelectorAll(".chlist button").forEach(b => b.onclick = () => { const n = +b.dataset.n;
+    if(cur && cur.ch === n){ resumeAt(cur); return; }
+    if(cur && !S.back) S.back = cur;
+    S.ch = n; S.qi = 0; S.tally = {canon:0, imag:0, bal:0}; S.at = C().quests[0].at; saveS(); closeCard(); $("cover").classList.remove("on"); chapterIntro(); });
 }
+function resumeAt(z){ S.ch = z.ch; S.qi = z.qi; S.at = z.at || S.at; S.tally = z.tally || {canon:0, imag:0, bal:0}; delete S.back; saveS();
+  closeCard(); $("cover").classList.remove("on"); hud(); music();
+  if(S.qi >= C().quests.length){ chapterEnd(); return; }
+  show("map"); drawMap(); note(`${S.ch}장 · ${C().title}에서 이어서 해요`); }
 
 /* ---------- 음악 ---------- */
 let bgm = null, bgmSrc = "", musicOn = true, inMini = false;
@@ -490,7 +530,7 @@ const GAME = {boot(){
   $("box").onclick = advance;
   $("place").onclick = e => { if(e.target === $("bg") || e.target.classList.contains("spr")) advance(); };
   $("bMusic").onclick = () => { musicOn = !musicOn; $("bMusic").style.opacity = musicOn ? 1 : .45; if(!musicOn) MUSIC.stop(); if(musicOn) music(); else if(bgm) bgm.pause(); };
-  $("bMap").onclick = () => { clearInterval(typing); if(isQuest){ isQuest = false; } show("map"); drawMap(); };
+  $("bMap").onclick = () => { clearInterval(typing); if(isQuest){ isQuest = false; questUndo(); saveS(); hud(); } show("map"); drawMap(); };
   $("bBag").onclick = bag;
   $("bBook").onclick = () => natureBook();
   $("bkClose").onclick = () => $("book").classList.remove("on");
@@ -500,7 +540,7 @@ const GAME = {boot(){
   if(started){ $("bStart").textContent = "이어서 하기";
     $("coverMore").innerHTML = `<button id="bAlbum">나의 앨범</button><button id="bNat">반짝이 수첩</button><button id="bPick">장 고르기</button><button id="bNew">처음부터</button>`;
     $("bAlbum").onclick = () => album(1); $("bNat").onclick = () => natureBook();
-    $("bPick").onclick = chapterPick; $("bNew").onclick = () => { if(confirmNew()) restart(); }; }
+    $("bPick").onclick = chapterPick; $("bNew").onclick = () => confirmNew(); }
   $("bStart").onclick = () => { $("cover").classList.remove("on"); hud();
     if(!started){ chapterIntro(); return; }
     // 장의 할 일을 다 끝내고 '다음 장으로'를 누르기 전에 나갔으면, 장 끝 화면부터 다시 보여 줌
@@ -510,7 +550,14 @@ const GAME = {boot(){
     music(); show("map"); drawMap(); };
   if(/test/.test(location.hash)) testMenu();
 }};
-function confirmNew(){ return true; }
+/* '처음부터': 기록이 있으면 한 번 더 물어요. back = '아니요'를 누르면 돌아갈 화면(없으면 카드만 닫기) */
+function confirmNew(back){
+  const has = S.qi > 0 || S.ch > 1 || S.over || S.items.length || Object.keys(S.nat || {}).length;
+  if(!has){ restart(); return; }
+  popCard(`<span class="lab">처음부터</span><h2>정말 처음부터 할까요?</h2><p>지은 이름, 가방 속 물건, 앨범과 반짝이 수첩이 모두 지워져요.<br>한 번 지우면 다시 되돌릴 수 없어요.</p>
+    <div class="btns"><button class="big-btn sub" id="pNo">아니요, 이어서 할래요</button><button class="big-btn ghost" id="pOk">네, 처음부터 할래요</button></div>`, restart);
+  $("pNo").onclick = () => { closeCard(); if(back) back(); };
+}
 
 /* ---------- 시험용 메뉴: 주소 끝에 #test 를 붙이면 왼쪽 아래 🔧 단추가 생김 ---------- */
 function testMenu(){
@@ -520,7 +567,7 @@ function testMenu(){
     if(x[key]) out.push({n, i, node:x, bg}); (x.opts || []).forEach(o => findIn(o.then, key, out, n, i, bg)); });
   const minis = [], duels = [];
   quests.forEach(({n, i, q}) => { findIn(q.nodes, "mini", minis, n, i, q.bg || P[q.at].bg); findIn(q.nodes, "duel", duels, n, i, q.bg || P[q.at].bg); });
-  const jump = (n, i) => { S.ch = n; S.qi = i; S.max = Math.max(S.max, n); S.tally = {canon:0, imag:0, bal:0};
+  const jump = (n, i) => { delete S.back; delete S.qsnap; S.ch = n; S.qi = i; S.max = Math.max(S.max, n); S.tally = {canon:0, imag:0, bal:0};
     S.at = i > 0 ? CH[n].quests[i - 1].at : "home"; S.tips.map = S.tips.talk = true; saveS();
     $("cover").classList.remove("on"); closeCard(); $("tPanel").remove(); hud(); music(); show("map"); drawMap(); };
   const play = (it, nodeKey) => { S.ch = it.n; S.max = Math.max(S.max, it.n); saveS(); $("cover").classList.remove("on"); closeCard(); $("tPanel").remove(); hud();

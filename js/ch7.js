@@ -31,7 +31,7 @@ CH[7] = {
   ]},
   {at:"home", label:"앨런 사모님께 드릴 케이크 굽기", bg:"ch7", nodes:[
     ["inner", "sad", null, "그런데 하필 그날 나는 코감기에 걸렸어.\n코가 꽉 막혀서 아무 냄새도 안 났어."],
-    {mini:{kind:"recipe", id:"cake", title:"케이크 만들기", bg:"ch7", how:"요리책에 적힌 순서대로 선반의 재료를 눌러 그릇에 넣어요. 코가 막혀 냄새를 못 맡으니 이름표를 잘 읽어야 해요. 하얀 통은 생김새가 똑같아요!",
+    {mini:{kind:"recipe", id:"cake", title:"케이크 만들기", bg:"ch7", how:"요리책 순서대로 선반의 재료를 눌러 그릇에 넣어요. 하얀 통은 생김새가 똑같으니 이름표를 잘 읽어요!",
       say:"요리책 순서대로 재료를 눌러요", book:"레이어 케이크 만드는 법",
       steps:[{t:"밀가루"}, {t:"설탕"}, {t:"버터"}, {t:"달걀", n:3}, {t:"우유"}, {t:"바닐라", ask:1}],
       decoys:["소금", "비누 가루", "베이킹소다", "식초", "후추"],
@@ -50,7 +50,7 @@ CH[7] = {
   ]},
   {at:"church", label:"앨런 사모님의 꽃밭에 놀러 가기", bg:"ch7_garden", nodes:[
     ["allan", "happy", "allan", "\"앤, 내 꽃밭 좀 같이 가꿔 주겠니?\""],
-    {mini:{kind:"decorate", id:"garden", title:"꽃밭 가꾸기", how:"앨런 사모님과 꽃을 심어요. 바구니의 꽃을 끌어다 꽃밭에 심어요. 놓으면 가까운 구멍에 쏙 심어져요. 심은 꽃도 다시 옮길 수 있어요. 구멍은 8개예요.",
+    {mini:{kind:"decorate", id:"garden", title:"꽃밭 가꾸기", how:"바구니의 꽃을 끌어다 꽃밭에 놓아요. 놓으면 가까운 구멍에 쏙 심어지고, 구멍은 모두 8개예요.",
       q:"사모님의 꽃밭에 꽃을 심어요", baseImg:"mini_garden", base:"🪴", size:26, anchor:"bottom", say:"꽃을 끌어다 꽃밭 구멍에 심어요", btn:"다 심었어요",
       spots:[{x:24, y:36}, {x:41, y:32}, {x:59, y:32}, {x:76, y:36}, {x:20, y:62}, {x:39, y:66}, {x:61, y:66}, {x:80, y:62}],
       items:[{img:"gd_daisy", e:"🌼", t:"데이지"}, {img:"gd_rose", e:"🌹", t:"장미"}, {img:"it_iris", e:"💐", t:"붓꽃"}, {img:"gd_tulip", e:"🌷", t:"튤립"}, {img:"gd_sunflower", e:"🌻", t:"해바라기"}, {img:"gd_pink", e:"🌸", t:"패랭이꽃"}],

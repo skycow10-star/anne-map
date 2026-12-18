@@ -139,7 +139,9 @@ const findScene = (m, api) => {
   const mark = (i, cls) => { const p = m.spots[i], d = document.createElement("span"); d.className = "fs-mark " + cls;
     d.style.cssText = `left:${p.x}%;top:${p.y}%;width:${(p.r || 4) * 2.2}%`; fp.appendChild(d); return d; };
   fp.onclick = e => { if(over) return; const b = fp.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * 100, y = (e.clientY - b.top) / b.height * 100;
-    let best = -1, bd = 1e9; m.spots.forEach((p, i) => { if(found[i]) return; const d = Math.hypot(x - p.x, (y - p.y) * 9 / 16); if(d < (p.r || 4) * 1.15 && d < bd){ bd = d; best = i; } });
+    /* 보이는 동그라미는 그대로, 누르는 범위만 휴대폰에서도 반지름 22px 이상(w = 그림 너비 1%의 px) */
+    const w = b.width / 100;
+    let best = -1, bd = 1e9; m.spots.forEach((p, i) => { if(found[i]) return; const d = Math.hypot(x - p.x, (y - p.y) * 9 / 16); if(d * w < Math.max((p.r || 4) * 1.15 * w, 22) && d < bd){ bd = d; best = i; } });
     if(best < 0){ const r = document.createElement("span"); r.className = "hf-miss"; r.style.left = e.clientX + "px"; r.style.top = e.clientY + "px"; document.body.appendChild(r); setTimeout(() => r.remove(), 500);
       SFX.tap(); if(++miss >= 3){ miss = 0; left = Math.max(1, left - 2); SFX.no(); popAt(api, e.clientX - 30, e.clientY - 60, "천천히 찾아봐요! -2초"); msg(); } return; }
     miss = 0; found[best] = true; got++; SFX.found(); burst(e.clientX, e.clientY, 10); const k = m.spots[best].k, t = m.things[k]; cnt[k]++; mark(best, "got");
@@ -629,7 +631,7 @@ MINI.mappick = (m, api) => {
     api.hud(""); };
   api.field.querySelectorAll(".mp-dot").forEach(b => b.onclick = e => { if(busy) return; busy = true; const want = rounds[r].key, hit = b.dataset.k === want;
     if(hit){ ok++; b.classList.add("ok"); popAt(api, e.clientX - 40, e.clientY - 60, "맞아요!"); }
-    else { b.classList.add("no"); const t = api.field.querySelector(`.mp-dot[data-k="${want}"]`); t && t.classList.add("ok"); popAt(api, e.clientX - 40, e.clientY - 60, `여기는 ${P[b.dataset.k].name}`); }
+    else { b.classList.add("no"); const t = api.field.querySelector(`.mp-dot[data-k="${want}"]`); t && t.classList.add("ok"); popAt(api, e.clientX - 40, e.clientY - 60, `여기는 ${S.names[b.dataset.k] || P[b.dataset.k].name}`); }
     setTimeout(() => { api.field.querySelectorAll(".mp-dot").forEach(x => x.classList.remove("ok", "no")); r++; busy = false; draw(); }, 1300); });
   draw();
 };
