@@ -324,8 +324,8 @@ function houseDraw(){
  }
  const people=[[s.x,s.y,()=>person(true,s.face,moving?phase:0)]]
  if(!bed){
- people.push(day?[341,177,()=>marilla(s.x<341)]:[130,151,()=>marilla(s.x<130)])
- if(!day)people.push([341,177,()=>person(false,3,0)])
+ people.push(day?[341,177,()=>idleAdult(true,s.x<341?3:1)]:[130,151,()=>idleAdult(true,s.x<130?3:1)])
+ if(!day)people.push([341,177,()=>idleAdult(false,3)])
  }
  people.sort((a,b)=>a[1]-b[1])
  for(const [x,y,f] of people){oval(x,y,12,4,shadow);if(x===s.x&&y===s.y)drawAnne();else wrap(x,y,f)}

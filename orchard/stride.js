@@ -17,7 +17,9 @@ function startGait(x,y,ux,uy,style){
 }
 function updateGait(x,y,dt){
  if(riding()||s.coast||opening()){gait=null;return}
- gait=advanceStride(gait,x,y,s.x,s.y,dt,anneStep)
+ const run=motion.run
+ const style=run?{...anneStep,length:19+5.6*run,depth:11.6+3.5*run}:anneStep
+ gait=advanceStride(gait,x,y,s.x,s.y,dt,style)
 }
 function advanceStride(gait,x,y,toX,toY,dt,style){
  const dx=toX-x,dy=toY-y,d=Math.hypot(dx,dy)
@@ -110,6 +112,8 @@ function buildRig(view,night,bag){
    }
    base.restore()
   }
+  // The sleeve cutout overlaps the patch at the top of the skirt.
+  base.drawImage(dress,0,76,w,hem-76,0,76,w,hem-76)
  }
  const braids=[]
  if(!night){
@@ -130,8 +134,8 @@ function buildRig(view,night,bag){
  }
  return {frame,torso,hem,arm,caseArt,far,braids,sleeves}
 }
-function walkingAnne(dir){
- const g=gait,side=dir%2===1,back=dir===2
+function walkingAnne(dir,g,bend){
+ const side=dir%2===1,back=dir===2
  const night=s.room===2&&(s.home===5||s.home===6)
  const bag=!night&&(!s.room||s.home===1)
  const view=side?1:dir,key=view+(night?4:bag?8:0)
@@ -140,9 +144,13 @@ function walkingAnne(dir){
  const settle=easeShot(g.rest/.19),power=g.weight*(1-settle)
  const swing=g.side*Math.cos(pi*g.t)*power
  const roll=g.side*Math.sin(pi*g.t)*power
- const rise=(1.12*Math.sin(pi*g.t)**2-.34)*power
+ const idle=restPose(),run=(g.run||0)*(1-settle)
+ const brake=reduced.matches?0:Math.sin(pi*g.rest/.27)*Math.exp(-g.rest*8)*g.weight*(1+1.6*(g.run||0))
+ const bounce=1.12*Math.sin(pi*g.t)**2-.34
+ const spring=.85+1.65*Math.cos(2*pi*(g.t-.84))
+ const rise=(bounce+(spring-bounce)*run)*power-.85*bend-brake
  const lead=mirror*g.ux
- const bodyX=side?lead*.62*power:roll*g.uy*1.05
+ const bodyX=(side?lead*.62*power:roll*g.uy*1.05)+idle.shift*.54
  const top=night?-55:-57
  const feet=[g.support,g.air].map((p,i)=>{
   const sign=i?-g.side:g.side
@@ -153,10 +161,11 @@ function walkingAnne(dir){
   y*=1-end
   return {x,y,z,sign,pitch:p.pitch*(1-end),near:side?sign*mirror<0:sign>0}
  })
+ feet.forEach((foot,i)=>runningFeet(g,foot,i,run))
  c.save();c.scale(mirror,1);c.imageSmoothingEnabled=true
  // Each heel has a separate contact shadow. The long dress hides the knee.
  for(const foot of feet){
-  c.save();c.globalAlpha=.86-.17*foot.z
+  c.save();c.globalAlpha=Math.max(.08,.86-.15*foot.z)
   c.beginPath();c.ellipse(foot.x,foot.y-.15,side?5.15:3.6,1.45,0,0,pi*2)
   c.fillStyle='#42251996';c.fill();c.restore()
  }
@@ -185,26 +194,30 @@ function walkingAnne(dir){
   c.restore()
  }
  c.translate(bodyX,top-rise)
+ c.translate(0,29)
+ if(side)c.rotate(lead*(.094*run+.024*brake)+.015*idle.shift)
+ c.scale(1,1+.014*idle.breath)
+ c.translate(0,-29)
  c.scale(.5,.5);c.translate(-rig.frame.width/2,0)
  function joint(img,x,y,theta,dx=0,dy=0){
   c.save();c.translate(x+dx,y+dy);c.rotate(theta);c.translate(-x,-y);stamp(img,0,0);c.restore()
  }
  const nearSwing=-mirror*swing
  const lag=(g.side*Math.cos(pi*g.t-.43))*g.weight*(1-easeShot(g.rest/.26))
- if(side)joint(rig.far,49,40,-nearSwing*.36,4,0)
+ if(side)joint(rig.far,49,40,-nearSwing*(.36+.23*run),4,0)
  const width=rig.frame.width
  // Keep the head steady over the loaded foot while the shoulders counter-rotate.
  c.save()
  c.translate(width/2,34)
- c.rotate(side?.014*roll:.027*roll*g.uy)
+ c.rotate((side?.014*roll:.027*roll*g.uy)-.088*idle.look+.04*bend+.022*brake)
  c.drawImage(rig.torso,0,0,width,35,-width/2,-34,width,35)
  c.restore()
  c.drawImage(rig.torso,0,34,width,22,0,34,width,22)
  // Cloth lags the thighs, flaring slightly when the legs separate.
  for(let y=56;y<rig.hem;y+=2){
   const k=(y-56)/(rig.hem-56)
-  const flare=(side?4.2:2)*k*k*Math.abs(swing)
-  const shift=side?-(1.7*power+.95*lag)*k*k:-(roll*2+lag)*k*k
+  const flare=(side?4.2+3*run:2+run)*k*k*Math.abs(swing)
+  const shift=side?-(1.7*power+.95*lag+3*run)*k*k:-(roll*2+lag)*k*k
   const w=width+2*flare
   if(!side&&k>.47){
    const billow=1.8*(k-.47)*2*power
@@ -216,22 +229,30 @@ function walkingAnne(dir){
  }
  for(const [edge,sign,sleeve] of rig.sleeves){
   const depth=sign*swing*(back?-1:1)
-  joint(sleeve,edge,43,sign*(-.035-.069*depth),0,depth*1.43)
+  joint(sleeve,edge,43,sign*(-.035-.069*depth),0,depth*(1.43+run)-(bag&&sign===(back?1:-1)?2*idle.adjust:0))
  }
  if(side){
-  const angle=nearSwing*(bag?.235:.34)
-  if(bag)joint(rig.caseArt,48,74,-.13*lag*mirror,-Math.sin(angle)*34,34*(Math.cos(angle)-1))
+  const angle=nearSwing*((bag?.235:.34)+.16*run)-.16*idle.adjust
+  if(bag)joint(rig.caseArt,48,74,-(.13+.06*run)*lag*mirror-.05*idle.adjust,-Math.sin(angle)*34,34*(Math.cos(angle)-1))
   joint(rig.arm,49,40,angle)
  }else if(bag){
-  joint(rig.caseArt,back?66:34,72,(back?-1:1)*(.055*lag+.035*roll),-.9*swing,-swing*1.4)
+  joint(rig.caseArt,back?66:34,72,(back?-1:1)*(.055*lag+.035*roll),-.9*swing,-swing*1.4-2*idle.adjust)
  }
- for(const [x,y,lock] of rig.braids)joint(lock,x,y,side?.046*power+.03*nearSwing:.054*roll+.024*swing)
+ for(const [x,y,lock] of rig.braids)joint(lock,x,y,(side?.046*power+.03*nearSwing+.115*run:.054*roll+.024*swing)+.026*idle.shift-.046*brake)
  c.restore()
 }
 
 function drawAnne(){
  c.save();c.translate(s.x,s.y)
- if(gait&&cast.length&&talk.hidden&&!riding()&&dist(gait.x,gait.y,s.x,s.y)<.1)walkingAnne(s.face)
+ if(cast.length&&talk.hidden&&onFoot()){
+  const {dir,bend}=turnPose()
+  let pose=gait
+  if(!pose||dist(pose.x,pose.y,s.x,s.y)>.1){
+   pose=startGait(s.x,s.y,dir===3?-1:1,0,anneStep)
+   pose.rest=.27
+  }
+  walkingAnne(dir,pose,bend)
+ }
  else person(true,s.face,moving?phase:0)
  c.restore()
 }
@@ -401,7 +422,8 @@ function adultWalk(g,marilla,farm){
  const swing=-g.side*Math.cos(pi*g.t)*power*mirror
  const roll=g.side*Math.sin(pi*g.t)*power
  const sway=view===1?0:roll*g.uy*1.2
- const lift=(Math.sin(pi*g.t)**2-.32)*power*(marilla?.66:.82)
+ const breath=talk.hidden&&!reduced.matches&&g.rest>=.2?.38*Math.sin(elapsed*(marilla?1.8:1.53)):0
+ const lift=(Math.sin(pi*g.t)**2-.32)*power*(marilla?.66:.82)+breath
  const feet=[g.support,g.air].map((p,i)=>{
   const sign=i?-g.side:g.side,end=easeShot((g.rest-(i?0:.04))/.16)
   const x=(p.x-g.x)*mirror,y=p.y-g.y
@@ -427,13 +449,13 @@ function drawWalker(n,x,y,marilla,face,farm){
  oval(0,0,marilla?12:14,4,shadow)
  if(!adults.length){if(marilla)window.marilla(face===3);else person(false,face,0)}
  else if(g&&talk.hidden)adultWalk(g,marilla,farm)
- else if(marilla)paintedPerson(2,face===3?3:1,0)
+ else if(marilla)idleAdult(true,face===3?3:1)
  else if(farm&&adults.length){
   // The same shirt and braces stay visible when he stops to talk.
   const still={x:0,y:0,facing:face,ux:face===3?-1:1,uy:0,side:1,t:0,weight:0,rest:.27,
    support:{x:0,y:0,z:0,pitch:0},air:{x:0,y:0,z:0,pitch:0}}
   adultWalk(still,false,true)
- }else person(false,face,0)
+ }else idleAdult(false,face)
  c.restore()
 }
 // Cinematic movement is sampled by distance so pausing or replaying yields the same pose.

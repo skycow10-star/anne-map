@@ -91,8 +91,8 @@ function resize(){
 addEventListener('resize',resize);resize()
 function toast(t){chime();clearTimeout(toastId);$('toast').textContent=t;$('toast').hidden=false;toastId=setTimeout(()=>$('toast').hidden=true,3200)}
 let pending=null
-function cancelWalk(){pending=null;path=[]}
-function stop(){gait=null;cancelWalk();keys.clear();drag=null;vx=vy=0;moving=false;$('stick').hidden=true}
+function cancelWalk(){motion.autoRun=false;pending=null;path=[]}
+function stop(){resetMotion();gait=null;cancelWalk();keys.clear();drag=null;vx=vy=0;moving=false;$('stick').hidden=true}
 function speak(lines,fn,replay=false){
  stop();$('dream').hidden=$('walk').hidden=true;dialogue=(replay?lines:withMemories(lines)).slice();done=fn;$('help').hidden=go.hidden=$('toast').hidden=true;talk.hidden=false
  const id=scenes().indexOf(lines)
@@ -264,7 +264,11 @@ function tap(x,y){
  }
  const t=targetAt(worldX,worldY)
  if(t)return approach(t)
+ const previous=motion.lastTap,now=performance.now()
+ const twice=onFoot()&&previous&&now-previous.time<360&&Math.hypot(x-previous.x,y-previous.y)<32
  stop();navigate(worldX,worldY)
+ if(twice)motion.autoRun=true
+ else if(onFoot())motion.lastTap={x,y,time:now}
 }
 $('hud').onclick=()=>{
  $('hud').blur()
@@ -293,8 +297,11 @@ canvas.onpointermove=e=>{
  if(!drag||drag.id!==e.pointerId)return
  let dx=e.clientX-drag.x,dy=e.clientY-drag.y,r=Math.hypot(dx,dy)
  if(r<(e.pointerType==='touch'?12:7)&&!drag.move)return
- drag.move=true;cancelWalk()
- vx=dx/Math.max(25,r);vy=dy/Math.max(25,r)
+ drag.move=true;cancelWalk();motion.lastTap=null
+ drag.run=onFoot()&&r>=(drag.run?50:68)
+ $('stick').classList.toggle('running',drag.run)
+ const radius=Math.max(onFoot()?34:25,r)
+ vx=dx/radius;vy=dy/radius
  let stick=$('stick');stick.style.left=drag.x+'px';stick.style.top=drag.y+'px';stick.hidden=false
  $('nub').style.transform='translate('+vx*29+'px,'+vy*29+'px)'
 }
@@ -316,6 +323,7 @@ window.onkeydown=e=>{
  e.preventDefault();if(!e.repeat)act();return
  }
  if(!talk.hidden)return
+ if(e.code==='ShiftLeft'||e.code==='ShiftRight'){keys.add(e.code);return}
  if(/^(Arrow|Key[WASD])/.test(e.code)){$('help').hidden=true;document.activeElement.blur();cancelWalk();keys.add(e.code);e.preventDefault()}
 }
 window.onkeyup=e=>keys.delete(e.code)
@@ -336,7 +344,7 @@ function followAnne(dt){
  if(gap<25||length>gap+60){
   footsteps=[[s.x,s.y]];length=gap
  }
- const target=cap((length-34)*5,0,68)
+ const target=cap((length-34)*5,0,gap>94?85:68)
  f.speed=(f.speed||0)+(target-(f.speed||0))*(1-Math.exp(-dt*10))
  let budget=Math.min(Math.max(0,length-34),dt*f.speed)
  const startX=f.x,startY=f.y
@@ -367,8 +375,7 @@ function move(dt){
  const x=s.x,y=s.y,auto=path.length>0
  // Shorten north/south steps for the elevated view, keeping cadence even.
  const stepX=auto?path.at(-1)[0]-x:dx,stepY=auto?path.at(-1)[1]-y:dy
- const vertical=stepY/Math.max(.0001,Math.hypot(stepX,stepY))
- let speed=(riding()?89:62-17*vertical*vertical)*dt
+ let speed=moveBudget(stepX,stepY,dt,auto)
  // Carry unused distance across grid nodes instead of pausing at each one.
  while(auto&&path.length&&speed>0){
   const [a,b]=path.at(-1),remaining=dist(a,b,s.x,s.y)
@@ -381,7 +388,7 @@ function move(dt){
   dy=path.length?path.at(-1)[1]-s.y:0
  }else{
   if(riding()&&dx&&!dy)dy=cap((ry(x+dx*12)-y)/12,-1.45,1.45)
-  if(drag?.move&&!keys.size)speed*=Math.min(1,Math.hypot(vx,vy))
+  if(riding()&&drag?.move&&!keys.size)speed*=Math.min(1,Math.hypot(vx,vy))
  }
  const r=Math.hypot(dx,dy)
  if(r){
@@ -393,10 +400,8 @@ function move(dt){
  }
  let d=dist(x,y,s.x,s.y)
  if(riding()){if(Math.abs(s.x-x)>.12)s.face=s.x>x?1:3}
- else if(d>.001)s.face=walkFacing(s.x-x,s.y-y,s.face)
  updateGait(x,y,dt)
- if(gait&&d>.001)s.face=walkFacing(gait.ux,gait.uy,gait.lastFace??s.face)
- if(gait)gait.lastFace=s.face
+ followMotion(s.x-x,s.y-y,d,dt)
  if(moving&&!d)save()
  moving=d>.001;phase+=d*2*pi/(riding()?62:40);walkTime+=d
  if(s.returnTo)walkResidents(dt)
@@ -497,7 +502,7 @@ function draw(){
  if(path.length){let [x,y]=path[0];oval(x,y,6,3,'#fff6c7');oval(x,y,4,2,'#be7837')}
  let visible=props.filter(o=>o.x>camX-144&&o.x<camX+vw+144&&o.y>=camY-10&&o.y<camY+vh+220)
  const actor=(x,y,fn)=>visible.push({x,y,fn})
- if(!s.stage)actor(399,649,()=>{oval(399,649,13,4,shadow);wrap(399,649,()=>person(false,s.x<399?3:1,0))})
+ if(!s.stage)actor(399,649,()=>{oval(399,649,13,4,shadow);wrap(399,649,()=>idleAdult(false,s.x<399?3:1))})
  if(s.stage===1)actor(companion.x,companion.y,()=>{const f=companion;drawWalker(f,f.x,f.y,false,f.face,false)})
  if(s.parked)actor(s.parked[0],s.parked[1],()=>carriage(s.parked[0],s.parked[1],s.parked[3],0,'alone'))
  if(s.stage<2)actor(671,624,()=>carriage(671,624,1,0,false))

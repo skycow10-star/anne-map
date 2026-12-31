@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>앤 • 사과꽃 너머 1.9</title>
+<title>앤 • 사과꽃 너머 1.95</title>
 <style>
 @font-face{font-family:Book;src:url(story.woff2)}
 *{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -179,26 +179,29 @@ body:has(#talk:not([hidden])) #hud,body.inFilm #actions{display:none}
 @media(max-width:480px){#cinema{flex-wrap:wrap}#filmTitle{flex-basis:100%;text-align:center;font-size:13px;margin-bottom:4px}#reels{grid-template-columns:1fr}}
 @media(max-height:440px){#cinema{padding-top:3px;padding-bottom:3px}#cinema button{min-height:36px;font-size:13px}#filmTitle{font-size:13px}}
 @media(max-width:375px){#timeLeft{font-size:10px}#clockFace{font-size:11px}}
+#stick.running{border-color:#ffe197;box-shadow:0 0 0 5px #fdc65566;background:#1d5649ab}
+#stick.running #nub{background:#ffd375}
+#stick.running:before{content:'달리기';clip-path:none;inset:-32px auto auto 50%;transform:translateX(-50%);white-space:nowrap;color:#fff6d1;background:#214639ed;border-radius:8px;padding:2px 10px;font-size:13px}
 </style>
 <canvas id="scene" aria-label="앤의 여행길"></canvas>
 <button id="hud" title="목적지 안내"><span class="badge">❀</span><div><span id="clockFace"><i id="timeIcon"></i><span id="timeName"></span><span id="timeLeft" hidden></span></span><b id="place"></b><span id="goal"></span></div></button>
 <div id="actions"><button id="music" aria-label="배경 음악" aria-pressed="false">♪</button><button id="map">지도</button></div>
 <div id="stick" hidden aria-hidden="true"><div id="nub"></div></div>
-<div id="toast" hidden></div><div id="help">인물을 누르면 대화해요 · 땅을 누르거나 끌어서 이동</div>
+<div id="toast" hidden></div><div id="help">인물을 누르면 대화 · 빈 땅 두 번은 달리기</div>
 <button id="dream" hidden>✧ 상상</button><button id="walk" hidden>내려서 걷기</button>
 <button id="go" hidden></button>
 <div id="cinema" hidden><span id="filmTitle"></span><span id="filmCount"></span><button id="autoRead">자동</button><button id="pauseFilm">일시정지</button><button id="skipFilm">건너뛰기</button><i id="filmProgress"></i></div>
 <button id="talk" hidden><span id="who"></span><span id="words"></span></button>
 <dialog id="journal" aria-label="여행 수첩">
-<header><h1>사과꽃 너머</h1><small>빨강 머리 앤　·　1.9</small></header>
+<header><h1>사과꽃 너머</h1><small>빨강 머리 앤　·　1.95</small></header>
 <nav><button data-page="atlasPage">지도</button><button data-page="entries">수첩</button><button data-page="satchel">가방</button><button data-page="settings">설정</button></nav>
 <section id="atlasPage"><b id="chapterTitle"></b><button id="farm">농장 산책</button><div id="farmHint"></div><div id="track"></div><canvas id="chart" width="620" height="253"></canvas><p id="route"></p></section>
 <section id="entries" hidden></section>
 <section id="satchel" hidden></section><section id="settings" hidden>
 <button id="reading"></button><button id="guide"></button><button id="size">글자 크게</button><button id="effects">효과음 켜기</button>
-<p>인물이나 반짝이는 곳을 누르면 다가가요. 땅을 누르거나 손가락으로 끌어서 움직여요. 왼쪽 위 화살표가 다음 이야기를 가리켜요. 자동 이동을 켜면 할 일을 눌러 이동할 수 있어요. 매슈와 마차 여행 중에는 내려서 걸어도 좋아요. 농장 표지판을 누르면 그곳까지 걸어가요.</p>
+<p>인물이나 반짝이는 곳을 누르면 다가가요. 땅을 한 번 누르면 걷고 두 번 누르면 달려요. 손가락으로 짧게 끌면 걷고 멀리 끌면 달려요. 왼쪽 위 화살표가 다음 이야기를 가리켜요. 자동 이동을 켜면 할 일을 눌러 이동할 수 있어요. 매슈와 마차 여행 중에는 내려서 걸어도 좋아요. 농장 표지판을 누르면 그곳까지 걸어가요.</p>
 <p>장면 재생 중에는 대화창을 눌러 다음 대사를 볼 수 있어요. 본 장면은 수첩에서 다시 볼 수 있어요.</p>
-<p>방향키 또는 WASD로 이동 · E, 스페이스, Enter로 대화 · M으로 지도 열기</p>
+<p>방향키 또는 WASD로 이동 · Shift를 누른 채 이동하면 달리기 · E, 스페이스, Enter로 대화 · M으로 지도 열기</p>
 <button id="chapterFive">5장 별도 체험 ↗</button><button id="reset">처음부터</button></section>
 <footer><span id="saved"></span><button id="resume">돌아가기</button></footer></dialog>
 <dialog id="offer" aria-labelledby="offerTitle"><h1 id="offerTitle"></h1><div id="acts"></div><button id="backOut">그만두기</button></dialog>
@@ -213,4 +216,4 @@ body:has(#talk:not([hidden])) #hud,body.inFilm #actions{display:none}
 <img hidden class="atlas" id="indoorAnne" src="indoor-anne.png">
 <img hidden class="atlas" id="morningAnne" src="morning-anne.png">
 <img hidden class="atlas" id="cove" src="cove.png"><img hidden class="atlas" id="guests" src="guests.png">
-<img hidden class="atlas" id="interiors" src="interiors.png"><script src="art.js"></script><script src="actors.js"></script><script src="home.js"></script><script src="bloom.js"></script><script src="coast.js"></script><script src="story.js"></script><script src="farm.js"></script><script src="cinema.js"></script><script src="stride.js"></script><script src="game.js"></script></html>
+<img hidden class="atlas" id="interiors" src="interiors.png"><script src="art.js"></script><script src="actors.js"></script><script src="home.js"></script><script src="bloom.js"></script><script src="coast.js"></script><script src="story.js"></script><script src="farm.js"></script><script src="cinema.js"></script><script src="stride.js"></script><script src="motion.js"></script><script src="game.js"></script></html>
