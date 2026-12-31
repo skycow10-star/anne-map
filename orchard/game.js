@@ -1,19 +1,28 @@
 'use strict'
 buildWorld()
-const key=preview?'orchard.shore.preview':'orchard.chapter2.v1',fresh=()=>({x:302,y:638,stage:0,home:0,room:0,keeps:[],seen:[],face:0,music:false})
+const key=preview?'orchard.shore.preview':'orchard.chapter2.v1',fresh=()=>({intro:0,thoughts:{},x:302,y:638,stage:0,home:0,room:0,keeps:[],seen:[],face:0,music:false})
 let s=fresh()
-try{let data=JSON.parse(localStorage.getItem(key));if(data&&Array.isArray(data.seen)&&Number.isFinite(data.x)&&data.stage>=0&&data.stage<=6)s={...fresh(),...data}}catch{}
-if(preview)s={...fresh(),stage:6,home:11,x:1918,y:639,coast:{index:0,pos:0}}
+try{let data=JSON.parse(localStorage.getItem(key));if(data&&Array.isArray(data.seen)&&Number.isFinite(data.x)&&data.stage>=0&&data.stage<=6)s={...fresh(),intro:-1,...data}}catch{}
+if(preview)s={...fresh(),intro:-1,stage:6,home:11,x:1918,y:639,coast:{index:0,pos:0}}
 // Chapter 5 used to end in the yard. Continue completed saves at White Sands.
 if(s.shoreDone&&!s.visitDone&&!s.coast&&s.stage===6&&s.home===11){
  s.room=0;s.coast={index:5,pos:5}
 }
-function save(){if(s.stage===1)s.follower=companion;try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
+let stored=false
+function save(){
+ if(s.stage===1)s.follower=companion
+ try{localStorage.setItem(key,JSON.stringify(s));stored=true}catch{stored=false}}
 const events=[
  [399,649,'매슈에게 인사하기',[['앤','초록지붕집의 매슈 커스버트 아저씨시죠? 안 오시면 저 산벚나무 위에서 밤을 보내려고 했어요.'],['매슈','글쎄다…… 늦어서 미안하구나. 말은 호텔 마당에 있어. 가방을 이리 주렴.'],['앤','손잡이가 쑥 빠지니까 제가 들게요. 아저씨가 오셔서 정말 기뻐요!']]],
  [671,624,'마차에 오르기',[['매슈','자, 올라타렴. 집에 가려면 아직 한참을 달려야 해.'],['앤','처음 가는 길이라니! 길모퉁이를 돌 때마다 무슨 일이 기다릴지 상상해 볼 수 있잖아요.']]],
- [1038,446,'꽃길 올려다보기',[['앤','아…… 잠깐만요. 어떻게 이렇게 아름다울 수 있죠? 가슴이 조금 아파요. 기분 좋은 아픔이에요.'],['매슈','뉴브리지 사람들은 그냥 가로수 길이라고 부른단다.'],['앤','저는 이 길을 ‘기쁨의 하얀 길’이라고 부를래요. 상상으로도 더 아름답게 만들 수 없는 건 처음이에요!']]],
- [1440,406,'다리에서 물결 보기',[['매슈','배리 씨네 연못이란다. 저 집에 너랑 비슷한 나이의 여자아이가 살지. 다이애나라고 해.'],['앤','다이애나…… 저 아이가 제 마음의 친구가 되면 얼마나 좋을까요?'],['앤','이 연못엔 이름을 하나 떠올렸어요. ‘반짝이는 호수’예요. 말하자마자 가슴이 떨리는 걸 보니 꼭 맞아요!']]],
+ [1038,446,'꽃길 올려다보기',[['앤','저, 아저씨. 제가 말을 너무 많이 하나요? 참으라면 참을 수 있어요. 힘은 좀 들겠지만요.'],
+ ['매슈','아니야. 난 네가 이야기하는 걸 듣는 게 좋단다.'],
+ ['앤','그렇게 말해 준 분은 처음이에요! 지금 아주 행복할 수도 있는데…… 제 머리카락은 무슨 색 같으세요?'],
+ ['매슈','글쎄다…… 빨강 아니냐?'],
+ ['앤','역시 그렇죠? 주근깨쯤은 없다고 상상할 수 있어요. 그런데 머리만은 아무리 까맣다고 생각해도 안 돼요.'],
+ ['이야기','마차가 모퉁이를 돌자, 그렇게 쉴 새 없이 말하던 앤이 갑자기 조용해졌어요.'],
+ ['앤','아…… 잠깐만요. 어떻게 이렇게 아름다울 수 있죠? 가슴이 조금 아파요. 기분 좋은 아픔이에요.'],['매슈','뉴브리지 사람들은 그냥 가로수 길이라고 부른단다.'],['?','flowers'],['앤','저는 이 길을 ‘기쁨의 하얀 길’이라고 부를래요. 상상으로도 더 아름답게 만들 수 없는 건 처음이에요!']]],
+ [1440,406,'다리에서 물결 보기',[['매슈','배리 씨네 연못이란다. 저 집에 너랑 비슷한 나이의 여자아이가 살지. 다이애나라고 해.'],['앤','다이애나…… 저 아이가 제 마음의 친구가 되면 얼마나 좋을까요?'],['?','lake'],['앤','이 연못엔 이름을 하나 떠올렸어요. ‘반짝이는 호수’예요. 말하자마자 가슴이 떨리는 걸 보니 꼭 맞아요!']]],
  [1877,644,'마차에서 내리기',[['앤','어느 집인지 말씀하지 마세요. 제 힘으로 알아보고 싶어요. 나무 사이로 지붕이 조금 보이는 저 집…… 맞죠?'],['매슈','그래, 앤. 저기가 초록지붕집이야.']]],
  [1973,586,'현관으로 다가가기',[['앤','이상해요. 한 번도 와 본 적이 없는데 꼭 집에 돌아온 것 같아요.'],['매슈','글쎄다…… 자, 안으로 들어가자꾸나.'],['이야기','앤이 가방을 꼭 쥐고 현관 앞에 섰어요. 매슈는 아직도 아이에게 착오가 있었다는 말을 꺼내지 못했지요.']]]
 ]
@@ -29,7 +38,7 @@ const riding=()=>s.stage===2||s.stage===3||s.stage===4
 function boardingTarget(){
  if(s.room||s.coast)return null
  if(s.stage===1)return events[1]
- if(s.stage===6&&s.home===11)return departure
+ if(s.stage===6&&s.home===11&&!s.shoreDone)return departure
  return null
 }
 function carriageDistance(target,x,y,tap=false){
@@ -66,7 +75,7 @@ function resize(){
  view.imageSmoothingEnabled=false
 }
 addEventListener('resize',resize);resize()
-function toast(t){clearTimeout(toastId);$('toast').textContent=t;$('toast').hidden=false;toastId=setTimeout(()=>$('toast').hidden=true,3200)}
+function toast(t){chime();clearTimeout(toastId);$('toast').textContent=t;$('toast').hidden=false;toastId=setTimeout(()=>$('toast').hidden=true,3200)}
 let pending=null
 function cancelWalk(){pending=null;path=[]}
 function stop(){cancelWalk();keys.clear();drag=null;vx=vy=0;moving=false;$('stick').hidden=true}
@@ -74,12 +83,13 @@ function speak(lines,fn){
  stop();dialogue=lines.slice();done=fn;$('help').hidden=go.hidden=$('toast').hidden=true;talk.hidden=false;more()
 }
 function more(){
- if(dialogue.length){let [a,b]=dialogue.shift();$('who').textContent='❀　'+a;$('words').textContent=b;return}
+ if(dialogue.length){const [a,b]=dialogue.shift();if(a==='?')return chooseThought(b);return showLine(a,b)}
  talk.hidden=true;const f=done;done=null;f?.();save();update()
 }
 talk.onclick=more
 function label(id,v){if($(id).textContent!==v)$(id).textContent=v}
 function update(){
+ if(opening())return introUI()
  const boarding=boardingTarget()
  const atDoor=boarding===departure&&dist(s.x,s.y,...doorstep)<27
  const ready=!!boarding&&!atDoor&&carriageDistance(boarding,s.x,s.y)<=42
@@ -94,6 +104,7 @@ function update(){
  const near=goal&&(boarding?ready:dist(x,s.y,...goal)<(riding()?49:40))
  label('goal',goal?(near?'◆':arrow)+'  '+goal[2]:'여행 완료　·　발견 '+s.seen.length+' / 5')
  focus=near?goal:null
+ if(finds.includes(pending)&&dist(x,s.y,...pending)<39)focus=pending
  if(!focus)focus=finds.find(f=>dist(x,s.y,...f)<39)
  go.hidden=!focus||!talk.hidden
  if(!go.hidden){const text=focus[2]+'　›';if(go.textContent!==text)go.textContent=text;$('help').hidden=true}
@@ -101,6 +112,7 @@ function update(){
 }
 function act(){
  if(!talk.hidden)return more()
+ if(opening())return introAct()
  if(s.coast)return coastAct()
  if(!focus)return
  if(focus.chat){
@@ -195,14 +207,17 @@ function approach(t){
  stop()
  $('help').hidden=true
  if(t===focus)return act()
+ if(t===departure||t===events[1]){if(carriageDistance(t,s.x,s.y)<=42){focus=t;return act()}}
  if(t.chat&&(s.stage===1||dist(s.x,s.y,t[0],t[1])<39)){focus=t;return act()}
  let [x,y]=t
  if(t===events[0])x+=s.x<399?-30:30
  if(t===events[1])y+=20
+ if(t===departure){x+=25;y+=10}
  navigate(x,y)
  pending=t
 }
 function tap(x,y){
+ if(opening())return introAct()
  if(s.coast)return coastAct()
  const worldX=x*vw/innerWidth+camX,worldY=y*vh/innerHeight+camY
  const t=targetAt(worldX,worldY)
@@ -211,6 +226,7 @@ function tap(x,y){
 }
 $('hud').onclick=()=>{
  $('hud').blur()
+ if(opening()&&talk.hidden)return introAct()
  if(s.coast&&talk.hidden)return coastAct()
  if(!talk.hidden)return
  const t=objective()
@@ -241,13 +257,14 @@ canvas.onpointerup=e=>{
  drag=null;vx=vy=0;$('stick').hidden=true
 }
 canvas.onpointercancel=stop
+addEventListener('resize',stop)
 window.onblur=()=>{stop();save()}
 window.onpagehide=save
 window.onkeydown=e=>{
- if(journal.open||dishes.open||memories.open)return
+ if(journal.open||dishes.open||memories.open||$('thought').open)return
  if(e.code==='KeyM'){if(!e.repeat)openMap();return}
  if(['Space','Enter','KeyE'].includes(e.code)){
- if(e.target.tagName==='BUTTON'&&e.code!=='KeyE')return
+ if(e.target.tagName==='BUTTON'&&e.code!=='KeyE'&&e.target!==talk&&e.target!==go)return
  e.preventDefault();if(!e.repeat)act();return
  }
  if(!talk.hidden)return
@@ -294,6 +311,7 @@ function followAnne(dt){
  }
 }
 function move(dt){
+ if(opening())return
  if(s.coast)return coastMove(dt)
  const down=(a,b)=>Number(keys.has(a)||keys.has(b))
  let dx=vx+down('ArrowRight','KeyD')-down('ArrowLeft','KeyA'),dy=vy+down('ArrowDown','KeyS')-down('ArrowUp','KeyW')
@@ -310,7 +328,7 @@ function move(dt){
   dx=path.length?path.at(-1)[0]-s.x:0
   dy=path.length?path.at(-1)[1]-s.y:0
  }else{
-  if(riding()&&dx&&!dy)dy=cap((ry(x+dx*16)-y)/16,-1,1)
+  if(riding()&&dx&&!dy)dy=cap((ry(x+dx*12)-y)/12,-1.45,1.45)
   if(drag?.move&&!keys.size)speed*=Math.min(1,Math.hypot(vx,vy))
  }
  const r=Math.hypot(dx,dy)
@@ -394,12 +412,16 @@ function scenery(o,walkers){
  c.drawImage(cover,0,0,w,h,left,top,w,h)
 }
 function draw(){
+ if(opening())return introDraw()
  if(s.coast&&!s.coast.returning)return coastDraw()
  if(s.room)return houseDraw()
- shift+=((talk.hidden ? (riding()?.59:vh>390?.59:.72) : .49)-shift)*.12
+ const aimY=talk.hidden?(riding()?.59:vh>390?.59:.68):Math.min(.53,talk.getBoundingClientRect().top/innerHeight-.045)
+ shift+=(aimY-shift)*(1-Math.exp(-dtCamera*12))
  if(followX==null||dist(followX,followY,s.x,s.y)>105){followX=s.x;followY=s.y}
  const easing=1-Math.exp(-dtCamera*12)
- followX+=(s.x-followX)*easing;followY+=(s.y-followY)*easing
+ const speaking=!talk.hidden&&$('who').textContent.includes('매슈')
+ const aimX=speaking?(!s.stage?399:s.stage===1?companion.x:s.stage>=5?1940:s.x):s.x
+ followX+=(aimX-followX)*easing;followY+=(s.y-followY)*easing
  camX=cap(Math.round(followX-vw*.46),0,W-vw);camY=cap(Math.round(followY-vh*shift),0,H-vh)
  c=view;c.save();c.translate(-camX,-camY);stamp(land,0,0)
  if(camX+vw>1160&&camX<1700)for(let i=0;i<140;i++){
@@ -457,11 +479,9 @@ function draw(){
  const x=mat&&!s.stage?399:mat&&s.stage===1?companion.x:mat&&s.stage>=5?1940:s.x+(riding()?(s.face===3?1:-1)*(mat?10:39):0)
  const y=(mat&&!s.stage?649:mat&&s.stage===1?companion.y:mat&&s.stage>=5?604:s.y)-(riding()?79:mat?84:69)
  if(s.coast?.returning&&who.includes('마릴라')){
-  oval(1903,524,10,6,'#fff2cc')
-  for(let j=-1;j<=1;j++)box(1902+j*4,523,2,2,'#733634')
+  bubble(1903,524)
  }else if(mat||who.includes('앤')){
- oval(x,y,10,6,dark);oval(x,y,9,5,'#fff2cc')
- for(let j=-1;j<2;j++)box(x+j*4-1,y-1+(Math.round(elapsed*5)%3===j+1?-1:0),2,2,'#733634')
+ bubble(x,y)
  }
  }
  if(talk.hidden){
@@ -474,7 +494,18 @@ function draw(){
  c.restore()
 }
 function openMap(){
- stop()
+ stop();save();switchPage('atlasPage')
+ const n=chapter()
+ label('chapterTitle',s.visitDone?'제6장 완료 · 자유 탐험':'제'+n+'장 · '+titles[n-1])
+ label('saved',stored?'이 기기에 자동 저장됨':'저장 불가 · 브라우저 설정 확인')
+ $('track').replaceChildren()
+ titles.forEach((name,i)=>{
+  const el=document.createElement('span')
+  el.textContent=(i+1)+'장';el.title=name
+  el.className=i+1<n||s.visitDone?'done':i+1===n?'now':''
+  $('track').append(el)
+ })
+ $('chart').hidden=opening()
  const ctx=$('chart').getContext('2d')
  ctx.drawImage(land,0,0,620,253)
  for(let o of props)ctx.drawImage(o.img,(o.x-o.ax)*620/W,(o.y-o.ay)*253/H,o.img.width*620/W,o.img.height*253/H)
@@ -502,15 +533,28 @@ function openMap(){
  if(s.shoreDone)notes.unshift('앤의 발자취　·　볼링브로크 → 토머스 가족 → 해먼드 가족 → 호프턴 고아원')
  if(s.coast)label('route',s.coast.returning?'초록지붕집 · 저녁':s.coast.index>=5?'화이트샌즈 만 · 스펜서 부인 댁':'해안길　·　화이트샌즈까지 '+(5-s.coast.index)+'구간')
  if(s.visitDone)notes.unshift('마릴라의 결심　·　앤에게는 내일 아침에 알려 주기로 했어요.')
+ if(s.observed)notes.unshift('세 번째 접시　·　린드 부인은 저녁 식탁을 보고 손님이 올 걸 짐작했어요.')
+ for(const [id,i] of Object.entries(s.thoughts)){
+  const [title,line]=thoughts[id].options[i]
+  notes.push(title+'　·　'+line)
+ }
+ if(opening())notes.push('세 번째 접시를 발견하면 린드 부인의 추리가 기록돼요.')
  if(!notes.length)notes.push('길가에 반짝이는 곳을 살펴보세요. 앤의 상상이 여기에 남아요.')
- for(let text of notes){let p=document.createElement('p');p.textContent='❀　'+text;$('entries').append(p)}
+ if(opening())label('route','린드 부인과 함께 매슈의 외출에 얽힌 단서를 찾아보세요.')
+ if(s.visitDone)label('route','자유 탐험 · 길과 집에서 찾은 상상 '+(s.keeps.length+s.seen.length)+' / 9')
+ for(const text of notes){
+  const p=document.createElement('p'),[name,...detail]=text.split('　·　')
+  if(detail.length){const title=document.createElement('b');title.textContent=name;p.append(title,detail.join(' · '))}
+  else p.textContent=text
+  $('entries').append(p)
+ }
  journal.showModal()
 }
 $('map').onclick=openMap
 $('resume').onclick=()=>journal.close()
 $('reset').onclick=()=>{
- if(!confirm('이 여행의 기록을 지우고 역으로 돌아갈까요?'))return
- endCoastUI();s={...fresh(),music:s.music};stop();resize();talk.hidden=true;done=null;dialogue=[];save();journal.close();update()
+ if(!confirm('이 여행의 기록을 지우고 제1장부터 다시 시작할까요?'))return
+ endCoastUI();vision=null;s={...fresh(),music:s.music,large:s.large,effects:s.effects};stop();resize();talk.hidden=true;done=null;dialogue=[];save();journal.close();update()
 }
 const bgm=$('bgm')
 function sound(){
@@ -521,17 +565,20 @@ function sound(){
 }
 $('music').onclick=()=>{s.music=!s.music;sound();save();$('music').blur()}
 document.addEventListener('pointerdown',sound,{once:true})
-document.addEventListener('visibilitychange',sound)
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();save()}sound()})
 journal.onclose=()=>document.activeElement.blur()
 let last=0,dtCamera=0
 function loop(t){
  const dt=cap((t-last)/1000,0,.05);last=t;dtCamera=dt
- if(!journal.open&&!dishes.open&&!memories.open){elapsed+=dt;if(talk.hidden)move(dt);draw()}
+ if(!journal.open&&!dishes.open&&!memories.open){elapsed+=dt;if(talk.hidden)move(dt);draw();imagination()}
  requestAnimationFrame(loop)
 }
 function beginJourney(){
+ preferences()
  if([...document.querySelectorAll('.atlas')].every(img=>img.naturalWidth))dressWorld()
- update();sound();requestAnimationFrame(loop)
+ $('help').hidden=!!(s.stage||s.coast||opening())
+ update();if(s.stationIntro)startStation()
+ sound();requestAnimationFrame(loop)
 }
 if(document.readyState==='complete')beginJourney()
 else window.addEventListener('load',beginJourney,{once:true})

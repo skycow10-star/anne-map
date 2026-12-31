@@ -6,6 +6,7 @@ const chapters=[
  ['첫 들장미',[
  ['앤','전 이번 마차 여행을 즐기기로 마음먹었어요. 작정만 하면 웬만한 일은 즐길 수 있거든요.'],
  ['앤','저기 벌써 들장미가 한 송이 피었어요! 장미로 태어난 게 얼마나 기쁠까요?'],
+ ['앤','분홍색이 세상에서 제일 예쁜데 빨강 머리에는 안 어울린대요. 자라면서 머리 색이 바뀐 사람도 있을까요?'],
  ['앤','오늘도 반짝이는 호수를 지나가나요?'],
  ['마릴라','아니, 오늘은 해안길로 간다. 화이트샌즈까지 오 마일이야.'],
  ['마릴라','그렇게 이야기가 하고 싶거든 네 얘기를 해 보렴. 어디서 태어났니?']]],
@@ -159,8 +160,7 @@ function visitDraw(index){
    c.drawImage(sprite,-w/2,-h,w,h)
   })
   if(who.endsWith(name)){
-   oval(x,y-h-10,10,6,milk)
-   for(let j=-1;j<=1;j++)box(x+j*4-1,y-h-11,2,2,oak)
+   bubble(x,y-h-10)
   }
  }
  if(yard){
@@ -205,8 +205,7 @@ function coastDraw(){
   let speaker=$('who').textContent
   if(speaker.includes('앤')||speaker.includes('마릴라')){
    const a=x-(speaker.includes('앤')?48:13)
-   oval(a,y-89,10,6,'#fff3ce')
-   for(let j=-1;j<=1;j++)box(a+4*j-1,y-90,2,2,'#70482a')
+   bubble(a,y-89)
   }
  }
  c.restore()
@@ -230,5 +229,6 @@ function memoryGame(){
  go.hidden=true;memories.showModal()
 }
 $('listen').onclick=()=>{memories.close();speak([...chapters[1][1],...chapters[2][1]],memoryGame)}
+memories.oncancel=e=>{e.preventDefault();memories.close();coastUpdate()}
 $('chapterFive').onclick=()=>window.open(location.href.split('#')[0]+'#shore','_blank','noopener')
 

@@ -169,8 +169,13 @@ const story=[
  ['이야기','앤은 의자에 털썩 앉아 식탁에 두 팔을 포개고 얼굴을 묻었어요. 난로 앞의 두 사람은 서로를 바라봤습니다.'],
  ['마릴라','자, 울지 말고. 네 이름은 뭐니?'],
  ['앤','코딜리아라고 불러 주시겠어요? 제 진짜 이름은 앤 셜리예요. 하지만 잠깐만 여기 있을 거라면……'],
+ ['?','name'],
  ['마릴라','앤은 참 좋은 이름이다. 네 이름을 부끄러워하지 마라.'],
  ['앤','그럼 끝에 꼭 e를 붙여 주세요. 전 이름을 들으면 글자가 보이거든요. Anne이 훨씬 멋져요.'],
+ ['마릴라','그런데 왜 한 숟갈도 안 드니?'],
+ ['앤','절망의 구렁텅이에 빠져서요. 아주머니는 그럴 때도 저녁이 넘어가세요?'],
+ ['마릴라','그런 구렁텅이에 빠져 본 적이 없으니 모르겠구나.'],
+ ['앤','그럼 상상해 보신 적은요? 목에 커다란 덩어리가 꽉 걸려 있는 기분이에요.'],
  ['매슈','아무래도 아이가 지친 모양이야. 마릴라, 그만 재우지 그래.']]],
  [336,126,'동쪽 방으로 올라가기',[['마릴라','오늘 밤은 동쪽 방에서 자렴. 촛불은 내가 끄러 오마.']]],
  [310,174,'잠자리에 들기',[
@@ -180,6 +185,7 @@ const story=[
  ['이야기','마릴라는 내일 스펜서 부인에게 가 보기로 했어요. 위층의 작은 베개는 밤이 깊도록 젖어 있었습니다.']]],
  [181,121,'창문을 활짝 열기',[
  ['앤','저것 좀 봐! 하얀 꽃이 가지마다 눈처럼 쌓였어. 창문으로 손을 내밀면 닿을 것 같아.'],
+ ['앤','저 아래 시냇물도 있네! 방금은 여기서 영영 살게 됐다고 상상했어. 정말 나를 원하셨던 것처럼.'],
  ['앤','어젯밤엔 아무것도 안 보였는데…… 아침이 있다는 건 참 좋은 일이야.'],
  ['문밖에서 · 마릴라','앤, 벌써 일어났어야지. 옷을 입고 세수한 다음에 아래층으로 내려오너라.']]],
  [68,137,'세숫대야에서 씻기',[['앤','오늘 떠나야 할지도 몰라. 그래도 지금 창가에 핀 꽃은 얼마든지 볼 수 있잖아.']]],
@@ -204,7 +210,7 @@ const extras=[
 ]
 const roomExits=[[108,220,'마당으로'],[336,125,'동쪽 방으로'],[108,220,'부엌으로']]
 function places(){
- if(!s.room)return s.home===11?[doorstep,departure]:[doorstep]
+ if(!s.room)return s.home===11&&!s.shoreDone?[doorstep,departure]:[doorstep]
  const list=upstairs()?extras.slice(2):s.home===9?[extras[0]]:extras.slice(0,2)
  if(s.home===11)list.push(...(upstairs()?[roomExits[2],story[5]]:roomExits.slice(0,2)))
  return list
@@ -220,6 +226,7 @@ function enter(room,x,y,dir=2){
  canvas.animate?.([{opacity:.3},{opacity:1}],{duration:450})
 }
 function objective(){
+ if(s.visitDone)return null
  if(s.home===11&&!s.room&&!s.shoreDone)return departure
  return s.stage<6?events[s.stage]:!s.room?doorstep:story[s.home]
 }
@@ -228,13 +235,13 @@ function houseUpdate(ready=false){
  if(s.home===11&&!s.room&&s.shoreDone)goal=null
  if(s.room)label('place',upstairs()?'동쪽 방':'초록지붕집 부엌')
  const near=t=>t===departure?ready:t&&dist(s.x,s.y,t[0],t[1])<27
- focus=near(goal)?goal:list.find(near)
+ focus=list.includes(pending)&&near(pending)?pending:near(goal)?goal:list.find(near)
  if(!s.room&&!focus)focus=finds.find(f=>dist(s.x,s.y,...f)<39)
  label('goal',goal?(near(goal)?'◆':'→↘↓↙←↖↑↗'[(Math.round(Math.atan2(goal[1]-s.y,goal[0]-s.x)*4/pi)+8)%8])+'  '+goal[2]:'자유 탐험　·　수첩 '+(s.seen.length+s.keeps.length)+' / 9')
  go.hidden=!focus||!talk.hidden
  if(!go.hidden){label('go',focus[2]+'　›');$('help').hidden=true}
 }
-let blossom=0
+let blossom=0,roomPan=0
 function homeAction(){
  const t=focus
  if(t===departure)return leaveYard()
@@ -275,7 +282,15 @@ function houseDraw(){
  const offX=vw>400?(vw-400)/2:-cap(s.x-vw*.5,0,400-vw)
  const offY=vh>254?(vh-254)*.48:-cap(s.y-vh*.6,0,254-vh)
  camX=-Math.round(offX);camY=-Math.round(offY)
- if(!talk.hidden&&vh<=340)camY+=Math.max(0,Math.round(Math.max(177,s.y)-vh*.55))
+ if(!talk.hidden){
+  const speaker=$('who').textContent
+  const target=bed?s.x:speaker.endsWith('매슈')||day&&speaker.endsWith('마릴라')?341:speaker.endsWith('마릴라')?130:s.x
+  const aim=cap(target-vw*.5,Math.min(0,400-vw)/2,Math.max(0,400-vw))
+  roomPan+=(aim-roomPan)*(1-Math.exp(-dtCamera*9))
+  if(vw<400)camX=Math.round(roomPan)
+  const bottom=talk.getBoundingClientRect().top*vh/innerHeight
+  camY=Math.max(camY,Math.round(Math.max(bed?0:177,s.y)-bottom+7))
+ }else roomPan=camX
  c=view;box(0,0,vw,vh,day?'#33584c':'#242636')
  for(let x=0;x<vw;x+=20)for(let y=0;y<vh;y+=20)box(x+(y%40?0:10),y,2,2,'#ffd99812')
  if(vh>425){
@@ -315,8 +330,7 @@ function houseDraw(){
  const speaker=$('who').textContent
  const a=!bed&&(speaker==='❀　마릴라'?(day?[341,177]:[130,151]):speaker==='❀　매슈'&&!day?[341,177]:null)
  const [x,y]=a||[s.x,s.y],bubbleY=y-(a?80:67)
- oval(x,bubbleY,10,6,milk)
- for(let i=-1;i<=1;i++)box(x+i*4-1,bubbleY-1,2,2,oak)
+ if(a||speaker.includes('앤'))bubble(x,bubbleY)
  }
  c.restore()
 }

@@ -204,12 +204,12 @@ function sideWalk(adult,angle){
 function paintedPerson(role,dir,phase,seated=false){
  const step=phase?Math.floor(Math.abs(phase)*2/pi)%4:1
  const img=role?adults[adultFrame(role,dir,step,seated)]:anneSprite(dir,phase,step,seated)
- const lift=phase?Math.sin(phase)**2*(role?.5:.8):0
+ const lift=phase?Math.sin(phase)**2*(role?.5:.8):$('who').textContent.endsWith(['앤','매슈','마릴라'][role])?reaction():0
  c.save()
  if(dir===3)c.scale(-1,1)
  if(phase&&!seated&&dir%2&&role!==2)sideWalk(role===1,phase)
- else if(seated&&role)c.drawImage(img,0,0,img.width,96,-31,-47,62,48)
- else if(seated)c.drawImage(img,0,0,img.width,78,-22,-41,44,39)
+ else if(seated&&role)c.drawImage(img,0,0,img.width,96,-31,-47-lift,62,48)
+ else if(seated)c.drawImage(img,0,0,img.width,78,-22,-41-lift,44,39)
  else c.drawImage(img,-img.width/4,-img.height/2+1-lift,img.width/2,img.height/2)
  c.restore()
 }
@@ -223,7 +223,7 @@ function buggy(phase,riders){
  box(-55,-27,54,18,'#462535')
  box(-55,-31,5,16,'#6c3531')
  if(riders){
-  wrap(-42,-20+bounce,()=>person(true,1,0,true))
+  if(riders!=='alone')wrap(-42,-20+bounce,()=>person(true,1,0,true))
   wrap(-13,-21+bounce,()=>s.coast?paintedPerson(2,1,0,true):person(false,1,0,true))
  }
  box(-56,-25,57,15,'#432831')
