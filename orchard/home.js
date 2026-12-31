@@ -328,7 +328,7 @@ function houseDraw(){
  if(!day)people.push([341,177,()=>person(false,3,0)])
  }
  people.sort((a,b)=>a[1]-b[1])
- for(const [x,y,f] of people){oval(x,y,12,4,shadow);wrap(x,y,f)}
+ for(const [x,y,f] of people){oval(x,y,12,4,shadow);if(x===s.x&&y===s.y)drawAnne();else wrap(x,y,f)}
  if(!bed&&s.y<=151)tableFront(day)
  if(bed&&blossom>elapsed){
  glow(181,50,118,.24)

@@ -26,18 +26,26 @@ const chatter=[
  ['당근은 잎 가까이 쥐고 뽑아야 한다. 흙이 좀 묻어도 괜찮아.','우물물을 한 바가지 떠 두렴. 어린 싹에 줄 만큼만 말이다.','들꽃이라도 한 송이 꽂아 두면 부엌이 환해지겠구나.','찬 이슬이 내리니 조심하렴. 오늘 본 꽃 이름은 다 기억하니?']
 ]
 function resetResidents(){
- residents.forEach((n,i)=>{[n[0],n[1]]=plans[i][life().time];n.walking=false})
+ residents.forEach((n,i)=>{[n[0],n[1]]=plans[i][life().time];n.walking=false;n.destination=life().time;n.bend=null;adultSteps.delete(n)})
 }
 function walkResidents(dt){
  if(!talk.hidden)return
  residents.forEach((n,i)=>{
-  const [x,y]=plans[i][life().time],d=dist(x,y,...n)
+  const hour=life().time
+  if(n.destination!==hour){
+   // Keep Marilla clear of the well on the way to the flower garden.
+   n.bend=i===1&&hour===2&&n[0]>449?[402,279]:null
+   n.destination=hour
+  }
+  if(n.bend&&dist(...n.bend,...n)<2)n.bend=null
+  const [x,y]=n.bend||plans[i][hour],d=dist(x,y,...n)
   n.walking=d>1&&n!==pending
-  if(!n.walking)return
+  if(!n.walking){adultMove(n,n[0],n[1],n[0],n[1],dt,!!i);return}
+  const x0=n[0],y0=n[1]
   n.face=walkFacing(x-n[0],y-n[1],n.face||0)
   const step=Math.min(dt*43,d)
   n[0]+=(x-n[0])*step/d;n[1]+=(y-n[1])*step/d
-  n.phase=(n.phase||0)+step*pi/24
+  adultMove(n,x0,y0,n[0],n[1],dt,!!i)
  })
 }
 function advanceTime(){
@@ -339,17 +347,16 @@ function farmDraw(){
   list.push({...o,x,y})
  }
  residents.forEach((n,i)=>addActor(n[0],n[1],()=>{
-  oval(0,0,13,4,shadow)
   const facing=n.walking?n.face:s.x<n[0]?3:1
-  if(i){if(n.walking)c.translate(0,-(Math.sin(n.phase)**2)*1.4);marilla(facing===3)}
-  else person(false,facing,n.walking?n.phase:0)
+  drawWalker(n,n[0]-Math.round(n[0]),n[1]-Math.round(n[1]),!!i,facing,true)
   if(!talk.hidden&&$('who').textContent.endsWith(i?'마릴라':'매슈'))bubble(0,-81)
  }))
- addActor(s.x,s.y,()=>{oval(0,0,12,4,shadow);person(true,s.face,moving?phase:0)})
+ list.push({x:s.x,y:s.y,player:true})
  list.sort((a,b)=>a.y-b.y)
  for(const o of list){
-  if(o.fn)wrap(o.x,o.y,o.fn)
-  else scenery(o,[[s.x,s.y,49]])
+  if(o.player){oval(o.x,o.y,12,4,shadow);drawAnne()}
+  else if(o.fn)wrap(o.x,o.y,o.fn)
+  else scenery(o,[[s.x,s.y,49],...residents.map(n=>[n[0],n[1],49])])
  }
  const hour=life().time
  box(camX,camY,vw,vh,['#ffde9014','#fff08309','#ef752c42','#17214c93'][hour])

@@ -159,7 +159,8 @@ function filmDraw(){
   outdoors(365,608,236,133)
   const step=i===0?1-p:0
   portrait(cast[i===0?13:i===1?5:7],'앤',339,647)
-  portrait(step?walkingFrame(adults,0,28*(1-step)):adults[i===1?3:1],'매슈',398+28*step,650,true,step>0)
+  if(step)sceneWalk(426,650,28,1-step)
+  else portrait(adults[i===1?3:1],'매슈',398,650,true)
   glow(418,546,64,.57)
  }else if(id===2){
   if(i===1||i===2){
@@ -202,7 +203,8 @@ function filmDraw(){
   if(!end){
    const a=i?1:p
    portrait(bonnets[i===2?1:2],'마릴라',1911,616)
-   portrait(a<1?walkingFrame(adults,0,35*a):adults[i===1||i===3?3:1],'매슈',2046-35*a,616,true,a<1)
+   if(a<1)sceneWalk(2046,616,35,a,true)
+   else drawWalker(null,2011,616,false,3,true)
    if(!i&&a<1){
     c.save();c.globalAlpha=Math.min(1,(1-a)*6)
     portrait(walkingFrame(cast,a>.3?8:4,68*a),'앤',1942+29*Math.min(1,a*2),644-61*a,false,true)

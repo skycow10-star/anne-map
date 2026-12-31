@@ -92,7 +92,7 @@ addEventListener('resize',resize);resize()
 function toast(t){chime();clearTimeout(toastId);$('toast').textContent=t;$('toast').hidden=false;toastId=setTimeout(()=>$('toast').hidden=true,3200)}
 let pending=null
 function cancelWalk(){pending=null;path=[]}
-function stop(){cancelWalk();keys.clear();drag=null;vx=vy=0;moving=false;$('stick').hidden=true}
+function stop(){gait=null;cancelWalk();keys.clear();drag=null;vx=vy=0;moving=false;$('stick').hidden=true}
 function speak(lines,fn,replay=false){
  stop();$('dream').hidden=$('walk').hidden=true;dialogue=(replay?lines:withMemories(lines)).slice();done=fn;$('help').hidden=go.hidden=$('toast').hidden=true;talk.hidden=false
  const id=scenes().indexOf(lines)
@@ -348,6 +348,7 @@ function followAnne(dt){
    f.x+=(tx-f.x)*budget/l;f.y+=(ty-f.y)*budget/l;break
   }
  }
+ adultMove(f,startX,startY,f.x,f.y,dt)
  const traveled=dist(startX,startY,f.x,f.y)
  f.stride=cap(f.speed/44,0,1)
  if(traveled>.001){
@@ -364,7 +365,10 @@ function move(dt){
  const down=(a,b)=>Number(keys.has(a)||keys.has(b))
  let dx=vx+down('ArrowRight','KeyD')-down('ArrowLeft','KeyA'),dy=vy+down('ArrowDown','KeyS')-down('ArrowUp','KeyW')
  const x=s.x,y=s.y,auto=path.length>0
- let speed=(riding()?89:62)*dt
+ // Shorten north/south steps for the elevated view, keeping cadence even.
+ const stepX=auto?path.at(-1)[0]-x:dx,stepY=auto?path.at(-1)[1]-y:dy
+ const vertical=stepY/Math.max(.0001,Math.hypot(stepX,stepY))
+ let speed=(riding()?89:62-17*vertical*vertical)*dt
  // Carry unused distance across grid nodes instead of pausing at each one.
  while(auto&&path.length&&speed>0){
   const [a,b]=path.at(-1),remaining=dist(a,b,s.x,s.y)
@@ -390,6 +394,9 @@ function move(dt){
  let d=dist(x,y,s.x,s.y)
  if(riding()){if(Math.abs(s.x-x)>.12)s.face=s.x>x?1:3}
  else if(d>.001)s.face=walkFacing(s.x-x,s.y-y,s.face)
+ updateGait(x,y,dt)
+ if(gait&&d>.001)s.face=walkFacing(gait.ux,gait.uy,gait.lastFace??s.face)
+ if(gait)gait.lastFace=s.face
  if(moving&&!d)save()
  moving=d>.001;phase+=d*2*pi/(riding()?62:40);walkTime+=d
  if(s.returnTo)walkResidents(dt)
@@ -468,7 +475,7 @@ function draw(){
  const aimY=talk.hidden?(riding()?.59:vh>390?.59:.68):Math.min(.53,talk.getBoundingClientRect().top/innerHeight-.045)
  shift+=(aimY-shift)*(1-Math.exp(-dtCamera*12))
  if(followX==null||dist(followX,followY,s.x,s.y)>105){followX=s.x;followY=s.y}
- const easing=1-Math.exp(-dtCamera*12)
+ const easing=1-Math.exp(-dtCamera*(moving?18:30))
  const aimX=s.x
  followX+=(aimX-followX)*easing;followY+=(s.y-followY)*easing
  camX=cap(Math.round(followX-vw*.46),0,W-vw);camY=cap(Math.round(followY-vh*shift),0,H-vh)
@@ -491,17 +498,17 @@ function draw(){
  let visible=props.filter(o=>o.x>camX-144&&o.x<camX+vw+144&&o.y>=camY-10&&o.y<camY+vh+220)
  const actor=(x,y,fn)=>visible.push({x,y,fn})
  if(!s.stage)actor(399,649,()=>{oval(399,649,13,4,shadow);wrap(399,649,()=>person(false,s.x<399?3:1,0))})
- if(s.stage===1)actor(companion.x,companion.y,()=>{const f=companion;oval(f.x,f.y,14,4,shadow);wrap(f.x,f.y,()=>person(false,f.face,talk.hidden&&f.stride?f.phase:0))})
+ if(s.stage===1)actor(companion.x,companion.y,()=>{const f=companion;drawWalker(f,f.x,f.y,false,f.face,false)})
  if(s.parked)actor(s.parked[0],s.parked[1],()=>carriage(s.parked[0],s.parked[1],s.parked[3],0,'alone'))
  if(s.stage<2)actor(671,624,()=>carriage(671,624,1,0,false))
  if(s.stage>=5){
  if(s.coast?.returning)actor(1903,604,()=>{oval(1903,604,12,4,shadow);wrap(1903,604,()=>marilla(false))})
  actor(1868,647,()=>carriage(1868,647,1,0,false))
- actor(1940,604,()=>{oval(1940,604,12,4,shadow);wrap(1940,604,()=>person(false,s.coast?.returning?3:1,0))})
+ actor(1940,604,()=>drawWalker(null,1940,604,false,s.x<1940?3:1,morning()))
  }
  actor(s.x,s.y,()=>{
  if(riding())carriage(s.x,s.y,s.face,moving?phase:0,true)
- else{oval(s.x,s.y,12,4,shadow);wrap(s.x,s.y,()=>person(true,s.face,moving?phase:0))}
+ else{oval(s.x,s.y,12,4,shadow);drawAnne()}
  })
  visible.sort((a,b)=>a.y-b.y)
  const walkers=[[s.x,s.y,riding()?128:48]]
