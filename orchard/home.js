@@ -165,7 +165,7 @@ const story=[
  ['마릴라','매슈 오라버니, 저 아이는 누구예요? 남자아이는 어디 있어요?'],
  ['매슈','역에는 이 아이뿐이었어. 혼자 두고 올 수는 없잖니.'],
  ['앤','그럼 절 원하지 않으시는 거예요? 제가 여자아이라서요? 늘 그랬어요. 아무도 절 원하지 않았어요!']]],
- [225,199,'식탁 곁에 앉기',[
+ [249,218,'식탁 곁에 앉기',[
  ['이야기','앤은 의자에 털썩 앉아 식탁에 두 팔을 포개고 얼굴을 묻었어요. 난로 앞의 두 사람은 서로를 바라봤습니다.'],
  ['마릴라','자, 울지 말고. 네 이름은 뭐니?'],
  ['앤','코딜리아라고 불러 주시겠어요? 제 진짜 이름은 앤 셜리예요. 하지만 잠깐만 여기 있을 거라면……'],
@@ -218,7 +218,8 @@ function places(){
 function roomsClear(x,y){
  if(x<32||x>368||y<118||y>224)return false
  const furniture=upstairs()?[[28,98,116,131],[221,80,269,132],[268,75,356,168],[92,125,123,149]]:
- [[20,80,100,136],[98,80,201,129],[158,129,292,191],...(morning()?[[326,159,354,186]]:[[107,136,152,172],[326,161,354,187]])]
+ [[20,80,96,137],[97,80,368,127],[168,151,325,204],[227,204,269,213],
+    [329,167,353,185],...(morning()?[]:[[117,151,142,164]])]
  return !furniture.some(([l,t,r,b])=>x>=l&&x<=r&&y>=t&&y<=b)
 }
 function enter(room,x,y,dir=2){
@@ -226,6 +227,7 @@ function enter(room,x,y,dir=2){
  canvas.animate?.([{opacity:.3},{opacity:1}],{duration:450})
 }
 function objective(){
+ if(s.parked)return s.parked
  if(s.visitDone)return null
  if(s.home===11&&!s.room&&!s.shoreDone)return departure
  return s.stage<6?events[s.stage]:!s.room?doorstep:story[s.home]
@@ -241,7 +243,7 @@ function houseUpdate(ready=false){
  go.hidden=!focus||!talk.hidden
  if(!go.hidden){label('go',focus[2]+'　›');$('help').hidden=true}
 }
-let blossom=0,roomPan=0
+let blossom=0
 function homeAction(){
  const t=focus
  if(t===departure)return leaveYard()
@@ -277,20 +279,31 @@ function homeAction(){
  if(n===10)enter(0,1973,593,0)
  })
 }
+// Paint the near edge of the furniture over the back aisle using the room artwork.
+function tableFront(day){
+ c.save()
+ c.beginPath()
+ const edge=[[172,163],[172,114],[186,111],[188,134],[199,118],
+  [208,118],[215,111],[222,108],[231,113],[232,118],
+  [242,118],[243,101],[246,101],[247,118],[257,118],
+  [253,105],[269,99],[280,106],[272,117],[298,118],
+  [309,134],[311,110],[324,114],[324,164]]
+ for(const [x,y] of edge)c.lineTo(x,y)
+ c.closePath();c.clip()
+ stamp(roomPics[day?2:0],0,0)
+ c.restore()
+}
 function houseDraw(){
  const day=morning(),bed=upstairs()
  const offX=vw>400?(vw-400)/2:-cap(s.x-vw*.5,0,400-vw)
  const offY=vh>254?(vh-254)*.48:-cap(s.y-vh*.6,0,254-vh)
  camX=-Math.round(offX);camY=-Math.round(offY)
  if(!talk.hidden){
-  const speaker=$('who').textContent
-  const target=bed?s.x:speaker.endsWith('매슈')||day&&speaker.endsWith('마릴라')?341:speaker.endsWith('마릴라')?130:s.x
-  const aim=cap(target-vw*.5,Math.min(0,400-vw)/2,Math.max(0,400-vw))
-  roomPan+=(aim-roomPan)*(1-Math.exp(-dtCamera*9))
-  if(vw<400)camX=Math.round(roomPan)
+  // One framing per conversation, independent of the current speaker.
+  if(!bed&&vw<400)camX=Math.round(cap((s.x+(day?341:235))/2-vw/2,0,400-vw))
   const bottom=talk.getBoundingClientRect().top*vh/innerHeight
-  camY=Math.max(camY,Math.round(Math.max(bed?0:177,s.y)-bottom+7))
- }else roomPan=camX
+  camY=Math.max(camY,Math.round(Math.max(bed?0:177,s.y)-bottom+14))
+ }
  c=view;box(0,0,vw,vh,day?'#33584c':'#242636')
  for(let x=0;x<vw;x+=20)for(let y=0;y<vh;y+=20)box(x+(y%40?0:10),y,2,2,'#ffd99812')
  if(vh>425){
@@ -316,6 +329,7 @@ function houseDraw(){
  }
  people.sort((a,b)=>a[1]-b[1])
  for(const [x,y,f] of people){oval(x,y,12,4,shadow);wrap(x,y,f)}
+ if(!bed&&s.y<=151)tableFront(day)
  if(bed&&blossom>elapsed){
  glow(181,50,118,.24)
  for(let i=0;i<54;i++){

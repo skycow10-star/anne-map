@@ -5,7 +5,7 @@ let s=fresh()
 try{let data=JSON.parse(localStorage.getItem(key));if(data&&Array.isArray(data.seen)&&Number.isFinite(data.x)&&data.stage>=0&&data.stage<=6)s={...fresh(),intro:-1,...data}}catch{}
 if(preview)s={...fresh(),intro:-1,stage:6,home:11,x:1918,y:639,coast:{index:0,pos:0}}
 // Chapter 5 used to end in the yard. Continue completed saves at White Sands.
-if(s.shoreDone&&!s.visitDone&&!s.coast&&s.stage===6&&s.home===11){
+if(!s.returnTo&&s.shoreDone&&!s.visitDone&&!s.coast&&s.stage===6&&s.home===11){
  s.room=0;s.coast={index:5,pos:5}
 }
 let stored=false
@@ -33,7 +33,19 @@ const finds=[
  [1607,382,'물가의 불빛','저녁별','물 속에도 하늘이 하나 더 있어. 저 별은 위에 뜬 걸까, 아래에 뜬 걸까?'],
  [2058,602,'창가의 꽃','나의 창문','저 창문 중 하나가 내 방 창문일까? 내일 아침엔 어떤 풍경이 나를 깨워 줄까?']
 ]
-const riding=()=>s.stage===2||s.stage===3||s.stage===4
+const riding=()=>!s.parked&&s.stage>=2&&s.stage<=4
+function walkBreak(){
+ if(!talk.hidden||!riding())return
+ const {x,y,face}=s
+ const spots=[[0,26],[0,-26],[-30,16],[30,-16],[0,10],[0,-10]]
+ const spot=spots.find(([dx,dy])=>clear(x+dx,y+dy,false))
+ if(!spot)return toast('조금 더 넓은 길에서 내려 보세요')
+ stop();s.parked=[x,y,'마차로 돌아가기',face]
+ s.x+=spot[0];s.y+=spot[1];s.face=0;update();save()
+ toast('잠시 산책해요 · 마차를 누르면 다시 출발해요')
+}
+$('walk').onclick=walkBreak
+$('guide').onclick=()=>{s.guide=!s.guide;preferences();save()}
 // The cart and horse span both sides of their anchor. departure is the pathfinding point below the wheels.
 function boardingTarget(){
  if(s.room||s.coast)return null
@@ -48,6 +60,7 @@ function carriageDistance(target,x,y,tap=false){
 }
 const roadBound=(x,y)=>Math.abs(y-ry(x))<44||x<735&&x>610&&y>=608&&y<=688
 function clear(x,y,ride=riding()){
+ if(s.returnTo)return farmClear(x,y)
  if(!ride){
  if(!s.stage&&dist(x,y,399,649)<24)return false
  if(s.stage<=1&&Math.abs(x-671)<48&&y>602&&y<635)return false
@@ -66,6 +79,7 @@ if(s.stage===1&&s.follower)companion=s.follower
 let vw,vh,camX,camY,phase=0,moving=false,keys=new Set(),path=[],drag=null,vx=0,vy=0,focus=null,dialogue=[],done=null,elapsed=0,toastId,walkTime=0
 const canvas=screenCanvas,journal=$('journal'),talk=$('talk'),go=$('go')
 function resize(){
+ fitWidth=0
  let zoom=Math.min(innerWidth/265,innerHeight/224,Math.max(2,Math.round(Math.min(innerWidth/465,innerHeight/270))))
  zoom=Math.max(zoom,innerWidth/900,innerHeight/680)
  if(s.room)zoom=Math.max(innerWidth/570,innerHeight/615,Math.min(innerWidth/282,innerHeight/295))
@@ -79,16 +93,29 @@ function toast(t){chime();clearTimeout(toastId);$('toast').textContent=t;$('toas
 let pending=null
 function cancelWalk(){pending=null;path=[]}
 function stop(){cancelWalk();keys.clear();drag=null;vx=vy=0;moving=false;$('stick').hidden=true}
-function speak(lines,fn){
- stop();dialogue=lines.slice();done=fn;$('help').hidden=go.hidden=$('toast').hidden=true;talk.hidden=false;more()
+function speak(lines,fn,replay=false){
+ stop();$('dream').hidden=$('walk').hidden=true;dialogue=(replay?lines:withMemories(lines)).slice();done=fn;$('help').hidden=go.hidden=$('toast').hidden=true;talk.hidden=false
+ const id=scenes().indexOf(lines)
+ if(id>=0)startFilm(id,dialogue.slice(),replay)
+ label('who','❀　이야기');fitTalk(dialogue);more()
 }
 function more(){
- if(dialogue.length){const [a,b]=dialogue.shift();if(a==='?')return chooseThought(b);return showLine(a,b)}
- talk.hidden=true;const f=done;done=null;f?.();save();update()
+ if(film?.paused)return
+ if(dialogue.length){const [a,b]=dialogue.shift();if(a==='?')return chooseThought(b);showLine(a,b);if(film)cutLine(b);return}
+ const replay=film&&finishFilm()
+ talk.hidden=true;talk.style.height='';linesToFit=[]
+ const f=done;done=null
+ if(replay){update();f?.();return}
+ f?.();save();update()
 }
 talk.onclick=more
 function label(id,v){if($(id).textContent!==v)$(id).textContent=v}
 function update(){
+ clockUI()
+ $('dream').hidden=!s.returnTo||!talk.hidden
+ if(s.returnTo)dreamLabel()
+ $('walk').hidden=!riding()||!talk.hidden
+ if(s.returnTo)return farmUpdate()
  if(opening())return introUI()
  const boarding=boardingTarget()
  const atDoor=boarding===departure&&dist(s.x,s.y,...doorstep)<27
@@ -98,8 +125,11 @@ function update(){
  if(s.coast)return coastUpdate()
  const x=s.x
  label('place',x<535?'브라이트 리버 역':x<816?'호텔 마당':x<1270?(s.stage>=3?'기쁨의 하얀 길':'사과꽃 길'):x<1670?(s.stage>=4?'반짝이는 호수':'배리 씨네 연못'):'초록지붕집')
+ if(gateHere()&&dist(s.x,s.y,...gate)<33){
+  focus=gate;label('goal','농장 · 헛간과 과수원');label('go','농장 산책　›');go.hidden=!talk.hidden;return
+ }
  if(s.stage===6){houseUpdate(ready);return nearbyPerson()}
- let goal=events[s.stage],arrow=''
+ let goal=objective(),arrow=''
  if(goal)arrow='→↘↓↙←↖↑↗'[(Math.round(Math.atan2(goal[1]-s.y,goal[0]-x)*4/pi)+8)%8]
  const near=goal&&(boarding?ready:dist(x,s.y,...goal)<(riding()?49:40))
  label('goal',goal?(near?'◆':arrow)+'  '+goal[2]:'여행 완료　·　발견 '+s.seen.length+' / 5')
@@ -115,6 +145,11 @@ function act(){
  if(opening())return introAct()
  if(s.coast)return coastAct()
  if(!focus)return
+ if(s.returnTo)return farmAction(focus)
+ if(focus===gate)return enterFarm()
+ if(s.parked&&focus===s.parked){
+  stop();[s.x,s.y,,s.face]=s.parked;delete s.parked;update();save();return
+ }
  if(focus.chat){
   s.face=s.x<focus[0]?1:3
   return speak([[focus.name,focus.chat]])
@@ -185,9 +220,12 @@ function nearbyPerson(){
  focus=p;go.hidden=false;label('go',p[2]+'　›');$('help').hidden=true
 }
 function targetAt(worldX,worldY){
+ if(s.returnTo)return farmTarget(worldX,worldY)
+ if(gateHere()&&dist(worldX,worldY,gate[0],gate[1]-19)<27)return gate
  const goal=objective()
  const hit=(x,y,w,h)=>Math.abs(worldX-x)<=w&&worldY>=y-h&&worldY<=y+10
  // Include the floating marker, the character's head and the full visible body.
+ if(s.parked&&hit(s.parked[0],s.parked[1],65,69))return s.parked
  if(!s.stage&&hit(399,649,24,102))return events[0]
  if(s.room===1&&s.home===1&&hit(130,151,23,76))return story[1]
  if(goal&&hit(goal[0],goal[1],21,s.stage===1?91:!s.stage?102:s.room&&s.home===1?83:54))return goal
@@ -197,7 +235,7 @@ function targetAt(worldX,worldY){
  if(boarding&&carriageDistance(boarding,worldX,worldY,true)<=8)return boarding
  if(s.room){
   const widths=[0,23,66,31,52,54,38,30,42,35,30]
-  if(goal&&hit(goal[0],goal[1],widths[s.home],s.home===2?72:86))return goal
+  if(goal&&hit(goal[0],goal[1],widths[s.home],s.home===2?100:86))return goal
   return places().find(f=>hit(f[0],f[1],24,65))
  }
  if(s.stage>=5&&hit(1973,586,23,65))return s.stage===5?events[5]:doorstep
@@ -220,17 +258,26 @@ function tap(x,y){
  if(opening())return introAct()
  if(s.coast)return coastAct()
  const worldX=x*vw/innerWidth+camX,worldY=y*vh/innerHeight+camY
+ const sign=s.returnTo&&farmSign(worldX,worldY)
+ if(sign){
+  stop();navigate(...stops[sign[3]]);return
+ }
  const t=targetAt(worldX,worldY)
  if(t)return approach(t)
  stop();navigate(worldX,worldY)
 }
 $('hud').onclick=()=>{
  $('hud').blur()
+ if(s.returnTo)return openMap()
  if(opening()&&talk.hidden)return introAct()
  if(s.coast&&talk.hidden)return coastAct()
  if(!talk.hidden)return
  const t=objective()
  if(!t)return openMap()
+ if(!s.guide&&!s.parked){
+  if(t===focus)return act()
+  return toast('화살표를 따라가거나 표시된 곳을 눌러 보세요 · 설정에서 자동 이동 가능')
+ }
  $('help').hidden=true
  approach(t)
 }
@@ -261,7 +308,8 @@ addEventListener('resize',stop)
 window.onblur=()=>{stop();save()}
 window.onpagehide=save
 window.onkeydown=e=>{
- if(journal.open||dishes.open||memories.open||$('thought').open)return
+ if($('offer').open||journal.open||dishes.open||memories.open||$('thought').open)return
+ if(film&&e.code==='KeyP'){if(!e.repeat)$('pauseFilm').click();return}
  if(e.code==='KeyM'){if(!e.repeat)openMap();return}
  if(['Space','Enter','KeyE'].includes(e.code)){
  if(e.target.tagName==='BUTTON'&&e.code!=='KeyE'&&e.target!==talk&&e.target!==go)return
@@ -344,6 +392,7 @@ function move(dt){
  else if(d>.001)s.face=walkFacing(s.x-x,s.y-y,s.face)
  if(moving&&!d)save()
  moving=d>.001;phase+=d*2*pi/(riding()?62:40);walkTime+=d
+ if(s.returnTo)walkResidents(dt)
  if(s.stage===1)followAnne(dt)
  if(walkTime>70){save();walkTime=0}
  update()
@@ -412,6 +461,7 @@ function scenery(o,walkers){
  c.drawImage(cover,0,0,w,h,left,top,w,h)
 }
 function draw(){
+ if(s.returnTo)return farmDraw()
  if(opening())return introDraw()
  if(s.coast&&!s.coast.returning)return coastDraw()
  if(s.room)return houseDraw()
@@ -419,8 +469,7 @@ function draw(){
  shift+=(aimY-shift)*(1-Math.exp(-dtCamera*12))
  if(followX==null||dist(followX,followY,s.x,s.y)>105){followX=s.x;followY=s.y}
  const easing=1-Math.exp(-dtCamera*12)
- const speaking=!talk.hidden&&$('who').textContent.includes('매슈')
- const aimX=speaking?(!s.stage?399:s.stage===1?companion.x:s.stage>=5?1940:s.x):s.x
+ const aimX=s.x
  followX+=(aimX-followX)*easing;followY+=(s.y-followY)*easing
  camX=cap(Math.round(followX-vw*.46),0,W-vw);camY=cap(Math.round(followY-vh*shift),0,H-vh)
  c=view;c.save();c.translate(-camX,-camY);stamp(land,0,0)
@@ -443,6 +492,7 @@ function draw(){
  const actor=(x,y,fn)=>visible.push({x,y,fn})
  if(!s.stage)actor(399,649,()=>{oval(399,649,13,4,shadow);wrap(399,649,()=>person(false,s.x<399?3:1,0))})
  if(s.stage===1)actor(companion.x,companion.y,()=>{const f=companion;oval(f.x,f.y,14,4,shadow);wrap(f.x,f.y,()=>person(false,f.face,talk.hidden&&f.stride?f.phase:0))})
+ if(s.parked)actor(s.parked[0],s.parked[1],()=>carriage(s.parked[0],s.parked[1],s.parked[3],0,'alone'))
  if(s.stage<2)actor(671,624,()=>carriage(671,624,1,0,false))
  if(s.stage>=5){
  if(s.coast?.returning)actor(1903,604,()=>{oval(1903,604,12,4,shadow);wrap(1903,604,()=>marilla(false))})
@@ -485,6 +535,9 @@ function draw(){
  }
  }
  if(talk.hidden){
+ if(gateHere()){
+  c.save();c.fillStyle='#214634';c.fillRect(2039,629,50,18);c.fillStyle=milk;c.font='11px Book';c.textAlign='center';c.fillText('농장 ›',2064,642);c.restore()
+ }
  finds.forEach(([x,y],i)=>{if(finds[i]!==focus&&!s.seen.includes(i))marker(x,y-20,true)})
  const event=s.stage===6&&s.home===11&&s.shoreDone?null:objective()
  if(event&&event!==focus){
@@ -494,6 +547,7 @@ function draw(){
  c.restore()
 }
 function openMap(){
+ if(film)return
  stop();save();switchPage('atlasPage')
  const n=chapter()
  label('chapterTitle',s.visitDone?'제6장 완료 · 자유 탐험':'제'+n+'장 · '+titles[n-1])
@@ -527,6 +581,9 @@ function openMap(){
  }
  $('route').textContent=s.stage===6?'초록지붕집에 도착했어요':'빨강은 내 위치　·　노랑은 다음 목적지'
  $('entries').replaceChildren()
+ const heading=document.createElement('b'),reels=document.createElement('div')
+ heading.textContent='다시 보는 장면';reels.id='reels'
+ $('entries').append(heading,reels);library()
  if(s.seen.length===5&&s.stage===6)$('route').textContent='❀　첫 여행의 다섯 기억을 모두 모았어요　❀'
  if(s.room)label('route',upstairs()?'초록지붕집 · 동쪽 방':'초록지붕집 · 부엌')
  const notes=[s.home>=3?'Anne　·　끝에 e가 붙는 이름':null,s.home>=10?'눈의 여왕과 보니　·　벚나무와 제라늄에게 지어 준 이름':null,...s.keeps.map(i=>extras[i][3]+'　·　'+extras[i][4]),s.stage>2?'기쁨의 하얀 길　·　사과꽃이 머리 위에서 맞닿는 길':null,s.stage>3?'반짝이는 호수　·　다이애나가 사는 집 근처 연못':null,...s.seen.map(i=>finds[i][3]+'　·　'+finds[i][4])].filter(Boolean)
@@ -542,19 +599,33 @@ function openMap(){
  if(!notes.length)notes.push('길가에 반짝이는 곳을 살펴보세요. 앤의 상상이 여기에 남아요.')
  if(opening())label('route','린드 부인과 함께 매슈의 외출에 얽힌 단서를 찾아보세요.')
  if(s.visitDone)label('route','자유 탐험 · 길과 집에서 찾은 상상 '+(s.keeps.length+s.seen.length)+' / 9')
+ if(s.life){
+  for(const i of s.life.secrets)notes.push(dreams[i][2]+'　·　'+dreams[i][3])
+  if(s.life.secrets.length===4)notes.unshift('집으로 가는 별　·　농장에 나만의 별자리를 완성했다.')
+  if(s.life.log.length)notes.unshift('농장 일기　·　'+s.life.log.join('\n'))
+ }
  for(const text of notes){
   const p=document.createElement('p'),[name,...detail]=text.split('　·　')
   if(detail.length){const title=document.createElement('b');title.textContent=name;p.append(title,detail.join(' · '))}
   else p.textContent=text
   $('entries').append(p)
  }
+ $('farm').hidden=!talk.hidden
+ label('farm',s.returnTo?'이야기로 돌아가기':'농장 산책 ↗')
+ if(s.returnTo){
+  farmMap(ctx);label('chapterTitle',s.visitDone?'초록지붕집 농장':'앤의 상상 속 농장')
+ }
+ $('track').hidden=!!s.returnTo
+ $('farmHint').hidden=!talk.hidden
+ label('farmHint',s.returnTo?'새 활동 두 번에 시간이 흘러요. 헛간에서 쉴 수도 있어요.':'농장에서 자유롭게 놀다가 이 장면으로 돌아올 수 있어요.')
+ bagPage()
  journal.showModal()
 }
 $('map').onclick=openMap
 $('resume').onclick=()=>journal.close()
 $('reset').onclick=()=>{
  if(!confirm('이 여행의 기록을 지우고 제1장부터 다시 시작할까요?'))return
- endCoastUI();vision=null;s={...fresh(),music:s.music,large:s.large,effects:s.effects};stop();resize();talk.hidden=true;done=null;dialogue=[];save();journal.close();update()
+ endCoastUI();vision=null;s={...fresh(),music:s.music,large:s.large,effects:s.effects,guide:s.guide,readManually:s.readManually};preferences();filmControls();stop();resize();talk.hidden=true;done=null;dialogue=[];save();journal.close();update()
 }
 const bgm=$('bgm')
 function sound(){
@@ -570,12 +641,24 @@ journal.onclose=()=>document.activeElement.blur()
 let last=0,dtCamera=0
 function loop(t){
  const dt=cap((t-last)/1000,0,.05);last=t;dtCamera=dt
- if(!journal.open&&!dishes.open&&!memories.open){elapsed+=dt;if(talk.hidden)move(dt);draw();imagination()}
+ if(!$('offer').open&&!journal.open&&!dishes.open&&!memories.open){if(!talk.hidden&&fitWidth!==innerWidth)fitTalk(linesToFit)
+ if(film){
+  if(!film.paused)elapsed+=dt
+  tickFilm(dt)
+  if(film)filmDraw()
+ }else{
+  elapsed+=dt;if(talk.hidden)move(dt)
+  if(film)filmDraw();else{draw();imagination()}
+ }}
  requestAnimationFrame(loop)
 }
 function beginJourney(){
+ filmControls()
+ // Old saves could be standing inside the new table footprint.
+ if(s.room===1&&!roomsClear(s.x,s.y))s.y=s.y<166&&s.x>96?136:218
+ if(s.returnTo)resetResidents()
  preferences()
- if([...document.querySelectorAll('.atlas')].every(img=>img.naturalWidth))dressWorld()
+ if([...document.querySelectorAll('.atlas')].every(img=>img.naturalWidth)){dressWorld();costumes()}
  $('help').hidden=!!(s.stage||s.coast||opening())
  update();if(s.stationIntro)startStation()
  sound();requestAnimationFrame(loop)

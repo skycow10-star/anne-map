@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>앤 • 사과꽃 너머 1.0</title>
+<title>앤 • 사과꽃 너머 1.7</title>
 <style>
 @font-face{font-family:Book;src:url(story.woff2)}
 *{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -144,25 +144,64 @@ body:has(#thought[open]) #talk{visibility:hidden}
  #options button{margin:0;padding:5px 10px}
  #thought small{display:none}
 }
+#dream,#walk{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(84px,calc(env(safe-area-inset-top) + 64px));min-height:44px;padding:5px 10px;background:var(--leaf);color:var(--paper);border:1px solid #ffda8b;border-radius:6px;font-size:14px}
+#satchel{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:8px}
+#satchel div{border:1px solid #d7b579;border-radius:6px;background:#fff7df;padding:10px}
+#satchel p{font-size:14px;margin:4px 0}
+#satchel b{color:var(--leaf)}
+#offer{max-width:450px}#acts button{width:95%;margin:5px}
+#backOut{background:transparent;color:var(--ink)}
+#journal #farm{float:right;padding:3px 9px;font-size:14px;min-height:36px;margin-bottom:6px}
+#track{clear:both}
+#dream[aria-pressed=true]{background:#543877}
+#farmHint{clear:both;font-size:13px;padding:5px 0}
+#entries p{white-space:pre-line}
+#journal #chapterTitle{font-size:16px}
+@media(max-width:430px){#journal #chapterTitle{display:block;margin-bottom:4px}#journal #farm{float:none;width:100%}}
+#clockFace{display:flex;align-items:center;gap:5px;font:12px/1.4 system-ui,sans-serif;color:#643420}
+#timeIcon{display:inline-block;width:11px;height:11px;border-radius:50%;background:#edaa30;box-shadow:0 0 0 1px #af6529}
+#timeIcon[data-phase="0"]{background:linear-gradient(#ffbf4c 55%,#fceac2 55%)}
+#timeIcon[data-phase="2"]{background:linear-gradient(#dc5e32 55%,#ce925e 55%)}
+#timeIcon[data-phase="3"]{background:#354663;box-shadow:inset 4px -1px #ffe3a2,0 0 0 1px #4c4751}
+#timeLeft{font-size:11px}
+body:has(#talk:not([hidden])) #hud,body.inFilm #actions{display:none}
+#cinema{position:fixed;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:max(6px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) 6px max(9px,env(safe-area-inset-left));background:#18252b;color:#f8e6bb;font-size:14px}
+#cinema button{font:14px system-ui,sans-serif;min-height:40px;min-width:43px;background:#2f4143;padding:6px 10px;color:#fff4d6;border:1px solid #9e9577;border-radius:6px}
+#filmTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#filmCount{font:12px system-ui,sans-serif;color:#f8cf7e}
+#filmProgress{position:absolute;bottom:0;left:0;width:100%;height:2px;background:#dbab62;transform-origin:left}
+#talk{overflow:visible}#talk #words{position:relative}
+#talk:not([hidden]){display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
+#talk #who{flex-shrink:0}
+#reels{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+#reels button{font-size:14px;padding:7px 4px}
+#reels button:disabled{background:#e8d8b8;color:#806954;cursor:default}
+@media(max-width:480px){#cinema{flex-wrap:wrap}#filmTitle{flex-basis:100%;text-align:center;font-size:13px;margin-bottom:4px}#reels{grid-template-columns:1fr}}
+@media(max-height:440px){#cinema{padding-top:3px;padding-bottom:3px}#cinema button{min-height:36px;font-size:13px}#filmTitle{font-size:13px}}
+@media(max-width:375px){#timeLeft{font-size:10px}#clockFace{font-size:11px}}
 </style>
 <canvas id="scene" aria-label="앤의 여행길"></canvas>
-<button id="hud" title="다음 목적지로 이동해 이야기 진행"><span class="badge">❀</span><div><b id="place"></b><span id="goal"></span></div></button>
+<button id="hud" title="목적지 안내"><span class="badge">❀</span><div><span id="clockFace"><i id="timeIcon"></i><span id="timeName"></span><span id="timeLeft" hidden></span></span><b id="place"></b><span id="goal"></span></div></button>
 <div id="actions"><button id="music" aria-label="배경 음악" aria-pressed="false">♪</button><button id="map">지도</button></div>
 <div id="stick" hidden aria-hidden="true"><div id="nub"></div></div>
 <div id="toast" hidden></div><div id="help">인물을 누르면 대화해요 · 땅을 누르거나 끌어서 이동</div>
+<button id="dream" hidden>✧ 상상</button><button id="walk" hidden>내려서 걷기</button>
 <button id="go" hidden></button>
+<div id="cinema" hidden><span id="filmTitle"></span><span id="filmCount"></span><button id="autoRead">자동</button><button id="pauseFilm">일시정지</button><button id="skipFilm">건너뛰기</button><i id="filmProgress"></i></div>
 <button id="talk" hidden><span id="who"></span><span id="words"></span></button>
 <dialog id="journal" aria-label="여행 수첩">
-<header><h1>사과꽃 너머</h1><small>빨강 머리 앤　·　1.0</small></header>
-<nav><button data-page="atlasPage">지도</button><button data-page="entries">수첩</button><button data-page="settings">설정</button></nav>
-<section id="atlasPage"><b id="chapterTitle"></b><div id="track"></div><canvas id="chart" width="620" height="253"></canvas><p id="route"></p></section>
+<header><h1>사과꽃 너머</h1><small>빨강 머리 앤　·　1.7</small></header>
+<nav><button data-page="atlasPage">지도</button><button data-page="entries">수첩</button><button data-page="satchel">가방</button><button data-page="settings">설정</button></nav>
+<section id="atlasPage"><b id="chapterTitle"></b><button id="farm">농장 산책</button><div id="farmHint"></div><div id="track"></div><canvas id="chart" width="620" height="253"></canvas><p id="route"></p></section>
 <section id="entries" hidden></section>
-<section id="settings" hidden>
-<button id="size">글자 크게</button><button id="effects">효과음 켜기</button>
-<p>인물이나 반짝이는 곳을 누르면 다가가요. 땅을 누르거나 손가락으로 끌어서 움직여요. 왼쪽 위 할 일을 누르면 목적지까지 자동으로 이동해요.</p>
+<section id="satchel" hidden></section><section id="settings" hidden>
+<button id="reading"></button><button id="guide"></button><button id="size">글자 크게</button><button id="effects">효과음 켜기</button>
+<p>인물이나 반짝이는 곳을 누르면 다가가요. 땅을 누르거나 손가락으로 끌어서 움직여요. 왼쪽 위 화살표가 다음 이야기를 가리켜요. 자동 이동을 켜면 할 일을 눌러 이동할 수 있어요. 매슈와 마차 여행 중에는 내려서 걸어도 좋아요. 농장 표지판을 누르면 그곳까지 걸어가요.</p>
+<p>장면 재생 중에는 대화창을 눌러 다음 대사를 볼 수 있어요. 본 장면은 수첩에서 다시 볼 수 있어요.</p>
 <p>방향키 또는 WASD로 이동 · E, 스페이스, Enter로 대화 · M으로 지도 열기</p>
 <button id="chapterFive">5장 별도 체험 ↗</button><button id="reset">처음부터</button></section>
 <footer><span id="saved"></span><button id="resume">돌아가기</button></footer></dialog>
+<dialog id="offer" aria-labelledby="offerTitle"><h1 id="offerTitle"></h1><div id="acts"></div><button id="backOut">그만두기</button></dialog>
 <dialog id="thought" aria-labelledby="prompt"><small>앤의 마음</small><h1 id="prompt"></h1><div id="options"></div></dialog>
 <dialog id="dishes"><h1>아침 설거지</h1><div id="count"></div><canvas id="plate" width="200" height="200" style="width:min(54vw,40dvh,240px);touch-action:none;cursor:grab"></canvas><p>얼룩을 손가락으로 문지르거나<br>스페이스 키로 하나씩 닦아요.</p><button id="pass">건너뛰기</button></dialog>
 <dialog id="memories"><small>제5장　·　앤의 이야기</small><h2>앤이 지나온 집들</h2><p id="clue" aria-live="polite"></p><div id="cards"></div><p id="picked"></p><button id="listen">이야기 다시 듣기</button></dialog>
@@ -174,4 +213,4 @@ body:has(#thought[open]) #talk{visibility:hidden}
 <img hidden class="atlas" id="indoorAnne" src="indoor-anne.png">
 <img hidden class="atlas" id="morningAnne" src="morning-anne.png">
 <img hidden class="atlas" id="cove" src="cove.png"><img hidden class="atlas" id="guests" src="guests.png">
-<img hidden class="atlas" id="interiors" src="interiors.png"><script src="art.js"></script><script src="actors.js"></script><script src="home.js"></script><script src="bloom.js"></script><script src="coast.js"></script><script src="story.js"></script><script src="game.js"></script></html>
+<img hidden class="atlas" id="interiors" src="interiors.png"><script src="art.js"></script><script src="actors.js"></script><script src="home.js"></script><script src="bloom.js"></script><script src="coast.js"></script><script src="story.js"></script><script src="farm.js"></script><script src="cinema.js"></script><script src="game.js"></script></html>

@@ -157,7 +157,7 @@ function visitDraw(index){
   oval(x,y,13,3,shadow)
   wrap(x,y,()=>{
    if(mirror)c.scale(-1,1)
-   c.drawImage(sprite,-w/2,-h,w,h)
+   pose(sprite,name,0,0,w,h)
   })
   if(who.endsWith(name)){
    bubble(x,y-h-10)
@@ -166,7 +166,7 @@ function visitDraw(index){
  if(yard){
   show(guests[3],89,-17,'플로라 제인')
   show(guests[!talk.hidden&&dialogue.length<=3?1:0],39,-9,'스펜서 부인')
-  show(adults[12],-83,-9,'마릴라')
+  show(bonnets[0],-83,-9,'마릴라')
   show(cast[13],-32,0,'앤')
  }else{
   const hope=index>6||!talk.hidden&&dialogue.length<=1
@@ -175,7 +175,7 @@ function visitDraw(index){
    show(guests[2],45,-1,'블루잇 부인')
   }
   show(guests[hope?5:4],-56,0,'앤')
-  show(adults[hope?14:12],index===6?-6:15,-5,'마릴라',true)
+  show(bonnets[hope?2:0],index===6?-6:15,-5,'마릴라',true)
  }
  c.restore()
 }

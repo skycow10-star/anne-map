@@ -3,7 +3,8 @@
 const opening=()=>Number.isInteger(s.intro)&&s.intro>=0
 const titles=['린드 부인의 놀라움','매슈의 마차','마릴라의 놀라움','초록지붕집의 아침','앤의 이야기','마릴라의 결심']
 function chapter(){
- return opening()?1:s.coast?s.coast.index<5?5:6:s.visitDone?6:s.home>=5?4:s.home?3:2
+ const context=s.returnTo||s
+ return context.intro>=0?1:context.coast?context.coast.index<5?5:6:s.visitDone?6:s.home>=5?4:s.home?3:2
 }
 const prelude=[
  [['이야기','6월의 어느 오후, 린드 부인은 창가에서 뜨개질을 하다가 바늘을 멈췄어요.'],
@@ -116,7 +117,7 @@ function showLine(a,b){
  talk.dataset.voice=a.includes('마릴라')?'green':a.includes('매슈')?'blue':a.includes('앤')?'red':'brown'
  talk.classList.toggle('inner',a.includes('마음')||a==='이야기'||a.includes('상상'))
  if(!reduced.matches)$('words').animate?.([{opacity:.45,transform:'translateY(3px)'},{opacity:1,transform:'none'}],{duration:175})
- if(!opening()&&!s.coast&&!s.room&&!riding()&&a==='매슈')s.face=s.x<(s.stage===1?companion.x:s.stage?1940:399)?1:3
+ if(!film&&!s.returnTo&&!opening()&&!s.coast&&!s.room&&!riding()&&a==='매슈')s.face=s.x<(s.stage===1?companion.x:s.stage?1940:399)?1:3
  if(b.includes('‘기쁨의 하얀 길’')||b.includes('‘반짝이는 호수’')||b.includes('눈의 여왕이에요')){
   vision={start:elapsed,water:b.includes('호수')}
  }
@@ -167,6 +168,8 @@ function switchPage(id){
 for(const b of journal.querySelectorAll('[data-page]'))b.onclick=()=>switchPage(b.dataset.page)
 function preferences(){
  document.body.classList.toggle('large',!!s.large)
+ fitWidth=0
+ label('guide',s.guide?'자동 이동 끄기':'자동 이동 켜기')
  label('size',s.large?'기본 글자로':'글자 크게')
  label('effects',s.effects?'효과음 끄기':'효과음 켜기')
 }

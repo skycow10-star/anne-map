@@ -123,15 +123,15 @@ function adultFrame(role,dir,step,seated){
   return 12
  }
  if(seated)return 11
- if(s.room)return 7
+ if(s.room)return !talk.hidden&&$('who').textContent.endsWith('매슈')?3:7
  if(!talk.hidden&&$('who').textContent.includes('매슈'))return 3
  return (dir===2?8:dir===0?4:0)+(step===3?1:step)
 }
 // A planted foot travels backwards at walking speed. The other foot clears
 // the ground, passes under the knee and settles heel first.
 function sideWalk(adult,angle){
- const body=adult?adults[1]:anneSprite(1,angle,1,false)
- const stride=adult?companion.stride:1
+ const body=adult?(s.returnTo?workwear:adults)[1]:anneSprite(1,angle,1,false)
+ const stride=adult&&!s.returnTo?companion.stride:1
  const reach=(adult?13:10)*stride
  const rise=(adult?.65:1)*Math.sin(angle)**2*stride
  const center=adult?-3:-1
@@ -203,14 +203,14 @@ function sideWalk(adult,angle){
 }
 function paintedPerson(role,dir,phase,seated=false){
  const step=phase?Math.floor(Math.abs(phase)*2/pi)%4:1
- const img=role?adults[adultFrame(role,dir,step,seated)]:anneSprite(dir,phase,step,seated)
+ const img=role?(role===1&&s.returnTo?workwear:adults)[adultFrame(role,dir,step,seated)]:anneSprite(dir,phase,step,seated)
  const lift=phase?Math.sin(phase)**2*(role?.5:.8):$('who').textContent.endsWith(['앤','매슈','마릴라'][role])?reaction():0
  c.save()
  if(dir===3)c.scale(-1,1)
  if(phase&&!seated&&dir%2&&role!==2)sideWalk(role===1,phase)
  else if(seated&&role)c.drawImage(img,0,0,img.width,96,-31,-47-lift,62,48)
  else if(seated)c.drawImage(img,0,0,img.width,78,-22,-41-lift,44,39)
- else c.drawImage(img,-img.width/4,-img.height/2+1-lift,img.width/2,img.height/2)
+ else pose(img,['앤','매슈','마릴라'][role],0,1-lift,img.width/2,img.height/2,false,!!phase||dir===2)
  c.restore()
 }
 function buggy(phase,riders){
@@ -223,8 +223,11 @@ function buggy(phase,riders){
  box(-55,-27,54,18,'#462535')
  box(-55,-31,5,16,'#6c3531')
  if(riders){
-  if(riders!=='alone')wrap(-42,-20+bounce,()=>person(true,1,0,true))
-  wrap(-13,-21+bounce,()=>s.coast?paintedPerson(2,1,0,true):person(false,1,0,true))
+  if(film?.id===4){
+   const seated=cast[film.index===0?15:film.index===3?13:5]
+   c.drawImage(seated,0,0,seated.width,78,-64,-61+bounce,44,39)
+  }else if(riders!=='alone')wrap(-42,-20+bounce,()=>person(true,1,0,true))
+  wrap(-13,-21+bounce,()=>s.coast||film?.id===4?paintedPerson(2,1,0,true):person(false,1,0,true))
  }
  box(-56,-25,57,15,'#432831')
  box(-55,-24,55,10,'#803d30')
