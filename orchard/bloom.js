@@ -127,19 +127,94 @@ function adultFrame(role,dir,step,seated){
  if(!talk.hidden&&$('who').textContent.includes('매슈'))return 3
  return (dir===2?8:dir===0?4:0)+(step===3?1:step)
 }
+// A planted foot travels backwards at walking speed. The other foot clears
+// the ground, passes under the knee and settles heel first.
+function sideWalk(adult,angle){
+ const body=adult?adults[1]:anneSprite(1,angle,1,false)
+ const stride=adult?companion.stride:1
+ const reach=(adult?13:10)*stride
+ const rise=(adult?.65:1)*Math.sin(angle)**2*stride
+ const center=adult?-3:-1
+ const hipY=(adult?-31:-18)-rise
+ const hem=adult?98:body===bedroom[9]?101:body===indoors[5]?99:101
+ c.save()
+ c.imageSmoothingEnabled=true
+ c.lineCap='round';c.lineJoin='round'
+ for(const far of [true,false]){
+  const t=(angle/pi+(far?1:0))%2
+  const swing=t>1?t-1:0
+  const lift=Math.sin(swing*pi)**2*(adult?3:3.5)*stride
+  const offset=t<=1?1-2*t:-Math.cos(pi*swing)
+  const x=center+reach*offset+(far?1:-1)
+  const y=-5-lift
+  const thighX=center+(far?1:-1)
+  const kneeX=(thighX+x)*.5+1+lift*1.6,kneeY=(hipY+y)*.5
+  function seam(width,color,dx){
+   c.beginPath();c.moveTo(thighX+dx,hipY)
+   c.lineTo(kneeX+dx,kneeY);c.lineTo(x+dx,y)
+   c.strokeStyle=color;c.lineWidth=width;c.stroke()
+  }
+  seam(adult?10:5,'#392322',0)
+  seam(adult?8.5:3.8,far?'#503327':adult?'#734b34':'#694030',0)
+  if(!far)seam(adult?4:1.5,adult?'#895b40':'#99694d',adult?1.5:.6)
+  c.save()
+  c.translate(x,y)
+  c.rotate(Math.sin(swing*2*pi)*.25*stride)
+  if(adult){
+   c.beginPath();c.moveTo(-4.6,-4);c.lineTo(3.4,-4);c.lineTo(5,-2.6)
+   c.quadraticCurveTo(10,-2,10,1);c.lineTo(10,4);c.lineTo(-5,5);c.closePath();c.clip()
+   c.drawImage(body,44,128,30,18,-5,-4,15,9)
+   c.fillStyle='#32201d';c.fillRect(-5,3.45,15,1.3)
+  }
+  else if(body===bedroom[9])c.drawImage(body,39,106,22,10,-4,0,11,5)
+  else c.drawImage(body,40,105,21,11,-4,-.5,10.5,5.5)
+  c.restore()
+ }
+ // Keep the face and shoulders aligned throughout the step.
+ c.translate(-body.width/4,1-rise-body.height/2)
+ c.scale(.5,.5)
+ const upper=()=>c.drawImage(body,0,0,body.width,hem,0,0,body.width,hem)
+ upper()
+ // The near arm swings opposite the near foot. Rotate about the shoulder.
+ const bag=body===cast[5]
+ if(adult||bag||body===indoors[5]){
+  const sx=51,sy=adult?47:44
+  const outline=adult?[[48,40],[58,45],[55,66],[63,94],[57,99],[39,96],[35,66],[40,48]]:
+   bag?[[50,39],[57,42],[53,68],[60,79],[70,101],[29,101],[35,79],[43,69],[45,49]]:
+   [[50,39],[57,44],[56,74],[48,78],[42,69],[45,47]]
+  function armMask(){
+   c.beginPath()
+   for(const [x,y] of outline)c.lineTo(x,y)
+   c.closePath();c.clip()
+  }
+  c.save();armMask()
+  if(adult){
+   c.fillStyle='#784a30';c.fillRect(34,47,30,45)
+   c.fillStyle='#54321f';c.fillRect(39,91,24,7)
+  }else{
+   c.drawImage(indoors[5],26,51,46,48,26,51,46,50)
+   c.fillStyle='#b88459';c.fillRect(43,65,13,12)
+  }
+  c.restore()
+  c.translate(sx,sy);c.rotate(Math.cos(angle)*stride*(adult?.18:.22));c.translate(-sx,-sy)
+  armMask();upper()
+ }
+ c.restore()
+}
 function paintedPerson(role,dir,phase,seated=false){
  const step=phase?Math.floor(Math.abs(phase)*2/pi)%4:1
  const img=role?adults[adultFrame(role,dir,step,seated)]:anneSprite(dir,phase,step,seated)
- const lift=phase?Math.round(Math.abs(Math.sin(phase))*(role?2:1)):0
+ const lift=phase?Math.sin(phase)**2*(role?.5:.8):0
  c.save()
  if(dir===3)c.scale(-1,1)
- if(seated&&role)c.drawImage(img,0,0,img.width,96,-31,-47,62,48)
+ if(phase&&!seated&&dir%2&&role!==2)sideWalk(role===1,phase)
+ else if(seated&&role)c.drawImage(img,0,0,img.width,96,-31,-47,62,48)
  else if(seated)c.drawImage(img,0,0,img.width,78,-22,-41,44,39)
  else c.drawImage(img,-img.width/4,-img.height/2+1-lift,img.width/2,img.height/2)
  c.restore()
 }
 function buggy(phase,riders){
- const bounce=phase?Math.round(Math.sin(phase*2)):0
+ const bounce=phase?Math.round(Math.sin(phase*2)*1.2)*.5:0
  oval(29,0,28,5,shadow)
  stamp(ponies[Math.floor(phase*2/pi)%4],-3,-56)
  line(-16,-31,58,-36,'#482732')
@@ -158,7 +233,7 @@ function buggy(phase,riders){
  for(let x of [-53,-28,-5]){box(x,-25,3,13,'#59302a');box(x,-24,2,2,'#fbc963')}
  for(let x of [-45,-11]){
   oval(x,-10,11,11,'#392533');oval(x,-10,9,9,'#ce8140');oval(x,-10,8,8,'#55322c')
-  for(let i=0;i<8;i++){let a=phase*.58+i*pi/4;line(x,-10,x+8*Math.cos(a),-10+8*Math.sin(a),'#e6aa5f')}
+  for(let i=0;i<8;i++){let a=phase*.99+i*pi/4;line(x,-10,x+8*Math.cos(a),-10+8*Math.sin(a),'#e6aa5f')}
   oval(x,-10,3,3,'#3c2330');oval(x,-10,2,2,'#f3b45b');box(x-1,-12,2,1,'#fff0bc')
  }
 }

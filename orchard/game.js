@@ -4,6 +4,10 @@ const key=preview?'orchard.shore.preview':'orchard.chapter2.v1',fresh=()=>({x:30
 let s=fresh()
 try{let data=JSON.parse(localStorage.getItem(key));if(data&&Array.isArray(data.seen)&&Number.isFinite(data.x)&&data.stage>=0&&data.stage<=6)s={...fresh(),...data}}catch{}
 if(preview)s={...fresh(),stage:6,home:11,x:1918,y:639,coast:{index:0,pos:0}}
+// Chapter 5 used to end in the yard. Continue completed saves at White Sands.
+if(s.shoreDone&&!s.visitDone&&!s.coast&&s.stage===6&&s.home===11){
+ s.room=0;s.coast={index:5,pos:5}
+}
 function save(){if(s.stage===1)s.follower=companion;try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
 const events=[
  [399,649,'매슈에게 인사하기',[['앤','초록지붕집의 매슈 커스버트 아저씨시죠? 안 오시면 저 산벚나무 위에서 밤을 보내려고 했어요.'],['매슈','글쎄다…… 늦어서 미안하구나. 말은 호텔 마당에 있어. 가방을 이리 주렴.'],['앤','손잡이가 쑥 빠지니까 제가 들게요. 아저씨가 오셔서 정말 기뻐요!']]],
@@ -250,39 +254,79 @@ window.onkeydown=e=>{
  if(/^(Arrow|Key[WASD])/.test(e.code)){$('help').hidden=true;document.activeElement.blur();cancelWalk();keys.add(e.code);e.preventDefault()}
 }
 window.onkeyup=e=>keys.delete(e.code)
+function walkFacing(dx,dy,last){
+ // Keep diagonal steps in the current view instead of flashing between two views.
+ const horizontal=Math.abs(dx),vertical=Math.abs(dy)
+ return horizontal>vertical*(last%2?.72:1.35)?dx>0?1:3:dy>0?0:2
+}
+function followAnne(dt){
+ const f=companion
+ if(!footsteps.length||dist(s.x,s.y,...footsteps.at(-1))>=2)footsteps.push([s.x,s.y])
+ // Measure the remaining trail in world units, independent of the frame rate.
+ let x=f.x,y=f.y,length=0
+ for(const point of footsteps){
+  length+=dist(x,y,...point);[x,y]=point
+ }
+ const gap=dist(f.x,f.y,s.x,s.y)
+ if(gap<25||length>gap+60){
+  footsteps=[[s.x,s.y]];length=gap
+ }
+ const target=cap((length-34)*5,0,68)
+ f.speed=(f.speed||0)+(target-(f.speed||0))*(1-Math.exp(-dt*10))
+ let budget=Math.min(Math.max(0,length-34),dt*f.speed)
+ const startX=f.x,startY=f.y
+ while(budget>0&&footsteps.length){
+  const [tx,ty]=footsteps[0],l=dist(tx,ty,f.x,f.y)
+  if(l<=budget){
+   f.x=tx;f.y=ty;budget-=l;footsteps.shift()
+  }else{
+   f.x+=(tx-f.x)*budget/l;f.y+=(ty-f.y)*budget/l;break
+  }
+ }
+ const traveled=dist(startX,startY,f.x,f.y)
+ f.stride=cap(f.speed/44,0,1)
+ if(traveled>.001){
+  f.phase+=traveled*2*pi/52
+  f.face=walkFacing(f.x-startX,f.y-startY,f.face)
+ }else if(f.speed<2){
+  f.stride=0
+  if(Math.abs(s.x-f.x)>9)f.face=s.x>f.x?1:3
+ }
+}
 function move(dt){
  if(s.coast)return coastMove(dt)
  const down=(a,b)=>Number(keys.has(a)||keys.has(b))
  let dx=vx+down('ArrowRight','KeyD')-down('ArrowLeft','KeyA'),dy=vy+down('ArrowDown','KeyS')-down('ArrowUp','KeyW')
+ const x=s.x,y=s.y,auto=path.length>0
  let speed=(riding()?89:62)*dt
- if(path.length){
- const [a,b]=path.at(-1);dx=a-s.x;dy=b-s.y
- if(Math.hypot(dx,dy)<speed+0.01){speed=Math.hypot(dx,dy);path.pop()}
+ // Carry unused distance across grid nodes instead of pausing at each one.
+ while(auto&&path.length&&speed>0){
+  const [a,b]=path.at(-1),remaining=dist(a,b,s.x,s.y)
+  if(remaining>speed)break
+  if(!clear(a,b)){path=[];break}
+  s.x=a;s.y=b;speed-=remaining;path.pop()
  }
- const r=Math.hypot(dx,dy),x=s.x,y=s.y
- if(riding()&&!path.length&&dx&&!dy)dy=cap((ry(x+dx*16)-y)/16,-1,1)
+ if(auto){
+  dx=path.length?path.at(-1)[0]-s.x:0
+  dy=path.length?path.at(-1)[1]-s.y:0
+ }else{
+  if(riding()&&dx&&!dy)dy=cap((ry(x+dx*16)-y)/16,-1,1)
+  if(drag?.move&&!keys.size)speed*=Math.min(1,Math.hypot(vx,vy))
+ }
+ const r=Math.hypot(dx,dy)
  if(r){
  dx=dx/r*speed;dy=dy/r*speed
- if(clear(x+dx,y+dy)){s.x+=dx;s.y+=dy}
- else if(clear(x+dx,y)&&Math.abs(dx)>.01)s.x+=dx
- else if(clear(x,y+dy)&&Math.abs(dy)>.01)s.y+=dy
+ if(clear(s.x+dx,s.y+dy)){s.x+=dx;s.y+=dy}
+ else if(clear(s.x+dx,s.y)&&Math.abs(dx)>.01)s.x+=dx
+ else if(clear(s.x,s.y+dy)&&Math.abs(dy)>.01)s.y+=dy
  else path=[]
- if(riding()){if(Math.abs(dx)>.12)s.face=dx>0?1:3}
- else s.face=Math.abs(dx)>Math.abs(dy)?dx>0?1:3:dy>0?0:2
  }
  let d=dist(x,y,s.x,s.y)
+ if(riding()){if(Math.abs(s.x-x)>.12)s.face=s.x>x?1:3}
+ else if(d>.001)s.face=walkFacing(s.x-x,s.y-y,s.face)
  if(moving&&!d)save()
- moving=d>.001;phase+=d*(riding()?.166:.255);walkTime+=d
- if(s.stage===1){
- let f=companion
- if(!footsteps.length||dist(s.x,s.y,...footsteps.at(-1))>3)footsteps.push([s.x,s.y])
- while(footsteps.length>1&&dist(f.x,f.y,...footsteps[0])<3)footsteps.shift()
- let [tx,ty]=footsteps[0],a=tx-f.x,b=ty-f.y,l=Math.hypot(a,b)
- if(l>0&&(footsteps.length>10||dist(f.x,f.y,s.x,s.y)>39)){
- const j=Math.min(l,dt*75);f.x+=j*a/l;f.y+=j*b/l;f.phase+=j*.23
- f.face=Math.abs(a)>Math.abs(b)?a>0?1:3:b>0?0:2
- }else{f.phase=0;f.face=s.x>f.x?1:3}
- }
+ moving=d>.001;phase+=d*2*pi/(riding()?62:40);walkTime+=d
+ if(s.stage===1)followAnne(dt)
  if(walkTime>70){save();walkTime=0}
  update()
  if(pending){
@@ -323,8 +367,34 @@ function dusk(){
  }
  c.restore()
 }
+// Mask only the foreground sprite, never the terrain, feet or contact shadows.
+const cover=sheet(320,256),coverCtx=cover.getContext('2d')
+const clearing=make(112,140,0,0,()=>{
+ const g=c.createRadialGradient(56,70,0,56,70,56)
+ g.addColorStop(0,'#000');g.addColorStop(.58,'#000');g.addColorStop(1,'#0000')
+ c.fillStyle=g;c.fillRect(0,0,112,140);c.fillRect(30,52,52,36)
+})
+function scenery(o,walkers){
+ const left=Math.round(o.x-o.ax),top=Math.round(o.y-o.ay),w=o.img.width,h=o.img.height
+ let masked=false
+ for(const [x,y,rx] of walkers){
+  if(o.y<=y||top>y+10||y-100>top+h||x+rx<left||x-rx>left+w)continue
+  if(!masked){
+   coverCtx.clearRect(0,0,w,h)
+   coverCtx.drawImage(o.img,0,0)
+   coverCtx.globalCompositeOperation='destination-out'
+   masked=true
+  }
+  const cx=x-left,cy=y-top
+  coverCtx.drawImage(clearing,cx-rx,cy-86,2*rx,112)
+  coverCtx.drawImage(clearing,cx-rx,cy-43,2*rx,74)
+ }
+ if(!masked)return stamp(o.img,left,top)
+ coverCtx.globalCompositeOperation='source-over'
+ c.drawImage(cover,0,0,w,h,left,top,w,h)
+}
 function draw(){
- if(s.coast)return coastDraw()
+ if(s.coast&&!s.coast.returning)return coastDraw()
  if(s.room)return houseDraw()
  shift+=((talk.hidden ? (riding()?.59:vh>390?.59:.72) : .49)-shift)*.12
  if(followX==null||dist(followX,followY,s.x,s.y)>105){followX=s.x;followY=s.y}
@@ -350,21 +420,27 @@ function draw(){
  let visible=props.filter(o=>o.x>camX-144&&o.x<camX+vw+144&&o.y>=camY-10&&o.y<camY+vh+220)
  const actor=(x,y,fn)=>visible.push({x,y,fn})
  if(!s.stage)actor(399,649,()=>{oval(399,649,13,4,shadow);wrap(399,649,()=>person(false,s.x<399?3:1,0))})
- if(s.stage===1)actor(companion.x,companion.y,()=>{const f=companion;oval(f.x,f.y,14,4,shadow);wrap(f.x,f.y,()=>person(false,f.face,f.phase))})
+ if(s.stage===1)actor(companion.x,companion.y,()=>{const f=companion;oval(f.x,f.y,14,4,shadow);wrap(f.x,f.y,()=>person(false,f.face,talk.hidden&&f.stride?f.phase:0))})
  if(s.stage<2)actor(671,624,()=>carriage(671,624,1,0,false))
  if(s.stage>=5){
+ if(s.coast?.returning)actor(1903,604,()=>{oval(1903,604,12,4,shadow);wrap(1903,604,()=>marilla(false))})
  actor(1868,647,()=>carriage(1868,647,1,0,false))
- actor(1940,604,()=>{oval(1940,604,12,4,shadow);wrap(1940,604,()=>person(false,1,0))})
+ actor(1940,604,()=>{oval(1940,604,12,4,shadow);wrap(1940,604,()=>person(false,s.coast?.returning?3:1,0))})
  }
  actor(s.x,s.y,()=>{
  if(riding())carriage(s.x,s.y,s.face,moving?phase:0,true)
  else{oval(s.x,s.y,12,4,shadow);wrap(s.x,s.y,()=>person(true,s.face,moving?phase:0))}
  })
  visible.sort((a,b)=>a.y-b.y)
+ const walkers=[[s.x,s.y,riding()?128:48]]
+ if(s.stage===1)walkers.push([companion.x,companion.y,51])
+ if(!s.stage)walkers.push([399,649,51])
+ if(s.stage>=5)walkers.push([1940,604,51])
+ if(s.coast?.returning)walkers.push([1903,604,50])
  for(const o of visible){
  if(o.fn){o.fn();continue}
- if(o.fade&&o.y>s.y&&s.y>o.y-o.ay-26&&Math.abs(o.x-s.x)<o.ax+(riding()?58:4))c.globalAlpha=riding()?.18:.42
- stamp(o.img,o.x-o.ax,o.y-o.ay);c.globalAlpha=1
+ if(o.fade||o.kind!=null)scenery(o,walkers)
+ else stamp(o.img,o.x-o.ax,o.y-o.ay)
  }
  for(let i=0;i<48;i++){
  let x=camX+(i*193+elapsed*12)%(vw+20)-10,y=camY+(i*97+elapsed*19)%(vh+15)
@@ -374,13 +450,16 @@ function draw(){
  if(s.stage>=3&&s.x>820&&s.x<1230){
  for(let i=0;i<40;i++){let x=878+(i*37+elapsed*4)%330,y=ry(x)+Math.sin(elapsed+i)*33;box(x,y,2,2,'#fffdea')}
  }
- if(!morning())dusk()
+ if(!morning()||s.coast?.index===8)dusk()
  if(!talk.hidden){
  const who=$('who').textContent
  const mat=who.includes('매슈')
  const x=mat&&!s.stage?399:mat&&s.stage===1?companion.x:mat&&s.stage>=5?1940:s.x+(riding()?(s.face===3?1:-1)*(mat?10:39):0)
  const y=(mat&&!s.stage?649:mat&&s.stage===1?companion.y:mat&&s.stage>=5?604:s.y)-(riding()?79:mat?84:69)
- if(mat||who.includes('앤')){
+ if(s.coast?.returning&&who.includes('마릴라')){
+  oval(1903,524,10,6,'#fff2cc')
+  for(let j=-1;j<=1;j++)box(1902+j*4,523,2,2,'#733634')
+ }else if(mat||who.includes('앤')){
  oval(x,y,10,6,dark);oval(x,y,9,5,'#fff2cc')
  for(let j=-1;j<2;j++)box(x+j*4-1,y-1+(Math.round(elapsed*5)%3===j+1?-1:0),2,2,'#733634')
  }
@@ -408,14 +487,21 @@ function openMap(){
  ctx.fillText(['역','호텔','꽃길','연못','언덕','집'][i],a,b-25+offset)
  dot(a,b,'#45372b',8);dot(a,b,i<s.stage?'#a6db77':i===s.stage?'#ffd14c':'#f5e9bb',5)
  }
- dot((s.room?1973:s.x)*620/W,(s.room?586:s.y)*253/H,'white',8);dot((s.room?1973:s.x)*620/W,(s.room?586:s.y)*253/H,'#c14a28',5)
+ if(s.coast&&!s.coast.returning){
+  ctx.drawImage($('shore'),0,0,620,253)
+  const pos=34+Math.min(s.coast.pos,5)*110
+  dot(pos,189,'white',8);dot(pos,189,'#c14a28',5)
+ }else{
+  dot((s.room?1973:s.x)*620/W,(s.room?586:s.y)*253/H,'white',8);dot((s.room?1973:s.x)*620/W,(s.room?586:s.y)*253/H,'#c14a28',5)
+ }
  $('route').textContent=s.stage===6?'초록지붕집에 도착했어요':'빨강은 내 위치　·　노랑은 다음 목적지'
  $('entries').replaceChildren()
  if(s.seen.length===5&&s.stage===6)$('route').textContent='❀　첫 여행의 다섯 기억을 모두 모았어요　❀'
  if(s.room)label('route',upstairs()?'초록지붕집 · 동쪽 방':'초록지붕집 · 부엌')
  const notes=[s.home>=3?'Anne　·　끝에 e가 붙는 이름':null,s.home>=10?'눈의 여왕과 보니　·　벚나무와 제라늄에게 지어 준 이름':null,...s.keeps.map(i=>extras[i][3]+'　·　'+extras[i][4]),s.stage>2?'기쁨의 하얀 길　·　사과꽃이 머리 위에서 맞닿는 길':null,s.stage>3?'반짝이는 호수　·　다이애나가 사는 집 근처 연못':null,...s.seen.map(i=>finds[i][3]+'　·　'+finds[i][4])].filter(Boolean)
  if(s.shoreDone)notes.unshift('앤의 발자취　·　볼링브로크 → 토머스 가족 → 해먼드 가족 → 호프턴 고아원')
- if(s.coast)label('route','해안길　·　화이트샌즈까지 '+(5-s.coast.index)+'구간')
+ if(s.coast)label('route',s.coast.returning?'초록지붕집 · 저녁':s.coast.index>=5?'화이트샌즈 만 · 스펜서 부인 댁':'해안길　·　화이트샌즈까지 '+(5-s.coast.index)+'구간')
+ if(s.visitDone)notes.unshift('마릴라의 결심　·　앤에게는 내일 아침에 알려 주기로 했어요.')
  if(!notes.length)notes.push('길가에 반짝이는 곳을 살펴보세요. 앤의 상상이 여기에 남아요.')
  for(let text of notes){let p=document.createElement('p');p.textContent='❀　'+text;$('entries').append(p)}
  journal.showModal()
