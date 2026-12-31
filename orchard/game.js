@@ -1,0 +1,451 @@
+'use strict'
+buildWorld()
+const key=preview?'orchard.shore.preview':'orchard.chapter2.v1',fresh=()=>({x:302,y:638,stage:0,home:0,room:0,keeps:[],seen:[],face:0,music:false})
+let s=fresh()
+try{let data=JSON.parse(localStorage.getItem(key));if(data&&Array.isArray(data.seen)&&Number.isFinite(data.x)&&data.stage>=0&&data.stage<=6)s={...fresh(),...data}}catch{}
+if(preview)s={...fresh(),stage:6,home:11,x:1918,y:639,coast:{index:0,pos:0}}
+function save(){if(s.stage===1)s.follower=companion;try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
+const events=[
+ [399,649,'매슈에게 인사하기',[['앤','초록지붕집의 매슈 커스버트 아저씨시죠? 안 오시면 저 산벚나무 위에서 밤을 보내려고 했어요.'],['매슈','글쎄다…… 늦어서 미안하구나. 말은 호텔 마당에 있어. 가방을 이리 주렴.'],['앤','손잡이가 쑥 빠지니까 제가 들게요. 아저씨가 오셔서 정말 기뻐요!']]],
+ [671,624,'마차에 오르기',[['매슈','자, 올라타렴. 집에 가려면 아직 한참을 달려야 해.'],['앤','처음 가는 길이라니! 길모퉁이를 돌 때마다 무슨 일이 기다릴지 상상해 볼 수 있잖아요.']]],
+ [1038,446,'꽃길 올려다보기',[['앤','아…… 잠깐만요. 어떻게 이렇게 아름다울 수 있죠? 가슴이 조금 아파요. 기분 좋은 아픔이에요.'],['매슈','뉴브리지 사람들은 그냥 가로수 길이라고 부른단다.'],['앤','저는 이 길을 ‘기쁨의 하얀 길’이라고 부를래요. 상상으로도 더 아름답게 만들 수 없는 건 처음이에요!']]],
+ [1440,406,'다리에서 물결 보기',[['매슈','배리 씨네 연못이란다. 저 집에 너랑 비슷한 나이의 여자아이가 살지. 다이애나라고 해.'],['앤','다이애나…… 저 아이가 제 마음의 친구가 되면 얼마나 좋을까요?'],['앤','이 연못엔 이름을 하나 떠올렸어요. ‘반짝이는 호수’예요. 말하자마자 가슴이 떨리는 걸 보니 꼭 맞아요!']]],
+ [1877,644,'마차에서 내리기',[['앤','어느 집인지 말씀하지 마세요. 제 힘으로 알아보고 싶어요. 나무 사이로 지붕이 조금 보이는 저 집…… 맞죠?'],['매슈','그래, 앤. 저기가 초록지붕집이야.']]],
+ [1973,586,'현관으로 다가가기',[['앤','이상해요. 한 번도 와 본 적이 없는데 꼭 집에 돌아온 것 같아요.'],['매슈','글쎄다…… 자, 안으로 들어가자꾸나.'],['이야기','앤이 가방을 꼭 쥐고 현관 앞에 섰어요. 매슈는 아직도 아이에게 착오가 있었다는 말을 꺼내지 못했지요.']]]
+]
+const finds=[
+ [225,634,'산벚나무','달빛 궁전','저 꽃 핀 가지에 잠들면 온통 새하얀 궁전 안에 있는 것 같겠지?'],
+ [451,613,'지붕널 더미','한 자리의 기다림','저기 앉아서 얼마나 많이 상상했는지 몰라. 기다리는 동안엔 몇 번이나 초록지붕집에 다녀왔어.'],
+ [1210,389,'꽃잎 한 장','책갈피','이 꽃잎을 책에 끼워 두면 한겨울에도 오늘의 꽃길을 펼쳐 볼 수 있겠다.'],
+ [1607,382,'물가의 불빛','저녁별','물 속에도 하늘이 하나 더 있어. 저 별은 위에 뜬 걸까, 아래에 뜬 걸까?'],
+ [2058,602,'창가의 꽃','나의 창문','저 창문 중 하나가 내 방 창문일까? 내일 아침엔 어떤 풍경이 나를 깨워 줄까?']
+]
+const riding=()=>s.stage===2||s.stage===3||s.stage===4
+// The cart and horse span both sides of their anchor. departure is the pathfinding point below the wheels.
+function boardingTarget(){
+ if(s.room||s.coast)return null
+ if(s.stage===1)return events[1]
+ if(s.stage===6&&s.home===11)return departure
+ return null
+}
+function carriageDistance(target,x,y,tap=false){
+ const dx=x-target[0],dy=y-(target===departure?647:624)
+ const height=tap?(dx<0?34:57):19
+ return Math.hypot(dx-cap(dx,-56,68),dy-cap(dy,-height,6))
+}
+const roadBound=(x,y)=>Math.abs(y-ry(x))<44||x<735&&x>610&&y>=608&&y<=688
+function clear(x,y,ride=riding()){
+ if(!ride){
+ if(!s.stage&&dist(x,y,399,649)<24)return false
+ if(s.stage<=1&&Math.abs(x-671)<48&&y>602&&y<635)return false
+ if(s.stage>=5&&(dist(x,y,1940,604)<19||Math.abs(x-1868)<45&&y>630&&y<653))return false
+ }
+ if(s.room)return roomsClear(x,y)
+ if(x<58||x>2220||y<115||y>940||x<527&&y>702)return false
+ if(ride&&!roadBound(x,y))return false
+ if(water(x,y)&&(y<391||y>425))return false
+ if(solids.some(([a,b,w,h])=>x>a-5&&x<a+w+5&&y>b-1&&y<b+h+4))return false
+ return true
+}
+let footsteps=[]
+let companion={x:s.stage===1?s.x-32:399,y:s.stage===1?s.y:649,face:3,phase:0}
+if(s.stage===1&&s.follower)companion=s.follower
+let vw,vh,camX,camY,phase=0,moving=false,keys=new Set(),path=[],drag=null,vx=0,vy=0,focus=null,dialogue=[],done=null,elapsed=0,toastId,walkTime=0
+const canvas=screenCanvas,journal=$('journal'),talk=$('talk'),go=$('go')
+function resize(){
+ let zoom=Math.min(innerWidth/265,innerHeight/224,Math.max(2,Math.round(Math.min(innerWidth/465,innerHeight/270))))
+ zoom=Math.max(zoom,innerWidth/900,innerHeight/680)
+ if(s.room)zoom=Math.max(innerWidth/570,innerHeight/615,Math.min(innerWidth/282,innerHeight/295))
+ vw=Math.round(innerWidth/zoom);vh=Math.round(innerHeight/zoom)
+ canvas.width=vw*2;canvas.height=vh*2
+ view.setTransform(2,0,0,2,0,0)
+ view.imageSmoothingEnabled=false
+}
+addEventListener('resize',resize);resize()
+function toast(t){clearTimeout(toastId);$('toast').textContent=t;$('toast').hidden=false;toastId=setTimeout(()=>$('toast').hidden=true,3200)}
+let pending=null
+function cancelWalk(){pending=null;path=[]}
+function stop(){cancelWalk();keys.clear();drag=null;vx=vy=0;moving=false;$('stick').hidden=true}
+function speak(lines,fn){
+ stop();dialogue=lines.slice();done=fn;$('help').hidden=go.hidden=$('toast').hidden=true;talk.hidden=false;more()
+}
+function more(){
+ if(dialogue.length){let [a,b]=dialogue.shift();$('who').textContent='❀　'+a;$('words').textContent=b;return}
+ talk.hidden=true;const f=done;done=null;f?.();save();update()
+}
+talk.onclick=more
+function label(id,v){if($(id).textContent!==v)$(id).textContent=v}
+function update(){
+ const boarding=boardingTarget()
+ const atDoor=boarding===departure&&dist(s.x,s.y,...doorstep)<27
+ const ready=!!boarding&&!atDoor&&carriageDistance(boarding,s.x,s.y)<=42
+ go.classList.toggle('boarding',ready)
+ if(ready)$('help').hidden=true
+ if(s.coast)return coastUpdate()
+ const x=s.x
+ label('place',x<535?'브라이트 리버 역':x<816?'호텔 마당':x<1270?(s.stage>=3?'기쁨의 하얀 길':'사과꽃 길'):x<1670?(s.stage>=4?'반짝이는 호수':'배리 씨네 연못'):'초록지붕집')
+ if(s.stage===6){houseUpdate(ready);return nearbyPerson()}
+ let goal=events[s.stage],arrow=''
+ if(goal)arrow='→↘↓↙←↖↑↗'[(Math.round(Math.atan2(goal[1]-s.y,goal[0]-x)*4/pi)+8)%8]
+ const near=goal&&(boarding?ready:dist(x,s.y,...goal)<(riding()?49:40))
+ label('goal',goal?(near?'◆':arrow)+'  '+goal[2]:'여행 완료　·　발견 '+s.seen.length+' / 5')
+ focus=near?goal:null
+ if(!focus)focus=finds.find(f=>dist(x,s.y,...f)<39)
+ go.hidden=!focus||!talk.hidden
+ if(!go.hidden){const text=focus[2]+'　›';if(go.textContent!==text)go.textContent=text;$('help').hidden=true}
+ nearbyPerson()
+}
+function act(){
+ if(!talk.hidden)return more()
+ if(s.coast)return coastAct()
+ if(!focus)return
+ if(focus.chat){
+  s.face=s.x<focus[0]?1:3
+  return speak([[focus.name,focus.chat]])
+ }
+ if(s.stage===6&&!finds.includes(focus))return homeAction()
+ if(focus===events[s.stage]){
+ let n=s.stage
+ if(!n)s.face=s.x<399?1:3
+ if(n===5)s.face=2
+ speak(events[n][3],()=>{
+ s.stage++
+ if(n===0){footsteps=[];companion={x:399,y:649,face:3,phase:0};s.face=s.x<399?1:3}
+ if(n===1){s.x=670;s.y=654;s.face=1;toast('마차를 몰고 동쪽 꽃길로 가요')}
+ if(n===2)toast('기쁨의 하얀 길　·　이름을 지었어요')
+ if(n===3)toast('반짝이는 호수　·　이름을 지었어요')
+ if(n===4){s.x=1918;s.y=639;s.face=2}
+ if(n===5)toast('현관에서 부엌으로 들어갈 수 있어요')
+ })
+ }else{
+ const f=focus,i=finds.indexOf(f)
+ speak([['앤의 상상　·　'+f[3],f[4]]],()=>{if(!s.seen.includes(i)){s.seen.push(i);toast('수첩에 남겼어요　'+s.seen.length+' / 5')}})
+ }
+}
+go.onclick=act
+// Eight-way search on the same collision field used by the joystick.
+function navigate(tx,ty){
+ pending=null
+ const step=8,n=285,len=n*129,from=new Int32Array(len).fill(-1),queue=new Int32Array(len)
+ const root=Math.round(s.y/step)*n+Math.round(s.x/step)
+ let head=0,tail=1,best=root,score=Infinity
+ queue[0]=root;from[root]=root
+ while(head<tail){
+ const u=queue[head++],x=u%n*step,y=Math.floor(u/n)*step,d=dist(x,y,tx,ty)
+ if(d<score){score=d;best=u;if(d<6)break}
+ for(let k of [1,-1,n,-n,n+1,n-1,-n+1,-n-1]){
+ let v=u+k
+ if(from[v]!==-1)continue
+ let a=v%n*step,b=Math.floor(v/n)*step
+ if(!clear(a,b)||!clear((x+a)/2,(y+b)/2))continue
+ from[v]=u;queue[tail++]=v
+ }
+ }
+ path=[]
+ for(let u=best;u!==root;u=from[u])path.push([u%n*step,Math.floor(u/n)*step])
+ if(!path.length&&riding())toast('마차는 흙길을 따라 움직여요')
+}
+// Side conversations never advance the story. The current objective takes priority.
+function personAt(x,y,name,chat){
+ return Object.assign([x,y,name+'와 대화하기'],{name,chat})
+}
+function peopleHere(){
+ if(s.room===2||s.coast)return []
+ if(s.room===1){
+  if(morning())return [personAt(341,177,'마릴라',s.home===8?'접시는 조심해서 닦으렴.':'창가에 있는 화분 말이니? 잎에서 사과 향기가 난단다.')]
+  return [personAt(130,151,'마릴라',s.home===2?'일단 식탁에 앉으렴.':'오늘 밤은 위층 동쪽 방을 쓰면 된다.'),
+   personAt(341,177,'매슈','먼 길을 왔으니 피곤하겠구나.')]
+ }
+ if(s.stage===1)return [personAt(companion.x,companion.y,'매슈','호텔 마당에 말을 매어 두었단다. 같이 가자꾸나.')]
+ if(s.stage>=5)return [personAt(1940,604,'매슈',s.home===11?'마차는 마당에 매어 두었단다.':'여기가 초록지붕집이란다. 어서 들어가자.')]
+ return []
+}
+function nearbyPerson(){
+ if(!talk.hidden||s.coast)return
+ // A follower is always close. Don't cover the road with a permanent button.
+ if(s.stage===1&&!pending?.chat)return
+ const p=pending?.chat?pending:!focus&&peopleHere().find(t=>dist(s.x,s.y,t[0],t[1])<39)
+ if(!p||dist(s.x,s.y,p[0],p[1])>=39)return
+ focus=p;go.hidden=false;label('go',p[2]+'　›');$('help').hidden=true
+}
+function targetAt(worldX,worldY){
+ const goal=objective()
+ const hit=(x,y,w,h)=>Math.abs(worldX-x)<=w&&worldY>=y-h&&worldY<=y+10
+ // Include the floating marker, the character's head and the full visible body.
+ if(!s.stage&&hit(399,649,24,102))return events[0]
+ if(s.room===1&&s.home===1&&hit(130,151,23,76))return story[1]
+ if(goal&&hit(goal[0],goal[1],21,s.stage===1?91:!s.stage?102:s.room&&s.home===1?83:54))return goal
+ const person=peopleHere().find(p=>hit(p[0],p[1],17,74))
+ if(person)return person
+ const boarding=boardingTarget()
+ if(boarding&&carriageDistance(boarding,worldX,worldY,true)<=8)return boarding
+ if(s.room){
+  const widths=[0,23,66,31,52,54,38,30,42,35,30]
+  if(goal&&hit(goal[0],goal[1],widths[s.home],s.home===2?72:86))return goal
+  return places().find(f=>hit(f[0],f[1],24,65))
+ }
+ if(s.stage>=5&&hit(1973,586,23,65))return s.stage===5?events[5]:doorstep
+ return finds.find(f=>hit(f[0],f[1],24,65))
+}
+function approach(t){
+ stop()
+ $('help').hidden=true
+ if(t===focus)return act()
+ if(t.chat&&(s.stage===1||dist(s.x,s.y,t[0],t[1])<39)){focus=t;return act()}
+ let [x,y]=t
+ if(t===events[0])x+=s.x<399?-30:30
+ if(t===events[1])y+=20
+ navigate(x,y)
+ pending=t
+}
+function tap(x,y){
+ if(s.coast)return coastAct()
+ const worldX=x*vw/innerWidth+camX,worldY=y*vh/innerHeight+camY
+ const t=targetAt(worldX,worldY)
+ if(t)return approach(t)
+ stop();navigate(worldX,worldY)
+}
+$('hud').onclick=()=>{
+ $('hud').blur()
+ if(s.coast&&talk.hidden)return coastAct()
+ if(!talk.hidden)return
+ const t=objective()
+ if(!t)return openMap()
+ $('help').hidden=true
+ approach(t)
+}
+canvas.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0)return
+ if(!talk.hidden)return more()
+ document.activeElement.blur()
+ if(drag)return
+ $('help').hidden=true
+ drag={x:e.clientX,y:e.clientY,id:e.pointerId,move:false};canvas.setPointerCapture(e.pointerId)
+}
+canvas.onpointermove=e=>{
+ if(!drag||drag.id!==e.pointerId)return
+ let dx=e.clientX-drag.x,dy=e.clientY-drag.y,r=Math.hypot(dx,dy)
+ if(r<(e.pointerType==='touch'?12:7)&&!drag.move)return
+ drag.move=true;cancelWalk()
+ vx=dx/Math.max(25,r);vy=dy/Math.max(25,r)
+ let stick=$('stick');stick.style.left=drag.x+'px';stick.style.top=drag.y+'px';stick.hidden=false
+ $('nub').style.transform='translate('+vx*29+'px,'+vy*29+'px)'
+}
+canvas.onpointerup=e=>{
+ if(!drag||drag.id!==e.pointerId)return
+ if(!drag.move)tap(e.clientX,e.clientY)
+ drag=null;vx=vy=0;$('stick').hidden=true
+}
+canvas.onpointercancel=stop
+window.onblur=()=>{stop();save()}
+window.onpagehide=save
+window.onkeydown=e=>{
+ if(journal.open||dishes.open||memories.open)return
+ if(e.code==='KeyM'){if(!e.repeat)openMap();return}
+ if(['Space','Enter','KeyE'].includes(e.code)){
+ if(e.target.tagName==='BUTTON'&&e.code!=='KeyE')return
+ e.preventDefault();if(!e.repeat)act();return
+ }
+ if(!talk.hidden)return
+ if(/^(Arrow|Key[WASD])/.test(e.code)){$('help').hidden=true;document.activeElement.blur();cancelWalk();keys.add(e.code);e.preventDefault()}
+}
+window.onkeyup=e=>keys.delete(e.code)
+function move(dt){
+ if(s.coast)return coastMove(dt)
+ const down=(a,b)=>Number(keys.has(a)||keys.has(b))
+ let dx=vx+down('ArrowRight','KeyD')-down('ArrowLeft','KeyA'),dy=vy+down('ArrowDown','KeyS')-down('ArrowUp','KeyW')
+ let speed=(riding()?89:62)*dt
+ if(path.length){
+ const [a,b]=path.at(-1);dx=a-s.x;dy=b-s.y
+ if(Math.hypot(dx,dy)<speed+0.01){speed=Math.hypot(dx,dy);path.pop()}
+ }
+ const r=Math.hypot(dx,dy),x=s.x,y=s.y
+ if(riding()&&!path.length&&dx&&!dy)dy=cap((ry(x+dx*16)-y)/16,-1,1)
+ if(r){
+ dx=dx/r*speed;dy=dy/r*speed
+ if(clear(x+dx,y+dy)){s.x+=dx;s.y+=dy}
+ else if(clear(x+dx,y)&&Math.abs(dx)>.01)s.x+=dx
+ else if(clear(x,y+dy)&&Math.abs(dy)>.01)s.y+=dy
+ else path=[]
+ if(riding()){if(Math.abs(dx)>.12)s.face=dx>0?1:3}
+ else s.face=Math.abs(dx)>Math.abs(dy)?dx>0?1:3:dy>0?0:2
+ }
+ let d=dist(x,y,s.x,s.y)
+ if(moving&&!d)save()
+ moving=d>.001;phase+=d*(riding()?.166:.255);walkTime+=d
+ if(s.stage===1){
+ let f=companion
+ if(!footsteps.length||dist(s.x,s.y,...footsteps.at(-1))>3)footsteps.push([s.x,s.y])
+ while(footsteps.length>1&&dist(f.x,f.y,...footsteps[0])<3)footsteps.shift()
+ let [tx,ty]=footsteps[0],a=tx-f.x,b=ty-f.y,l=Math.hypot(a,b)
+ if(l>0&&(footsteps.length>10||dist(f.x,f.y,s.x,s.y)>39)){
+ const j=Math.min(l,dt*75);f.x+=j*a/l;f.y+=j*b/l;f.phase+=j*.23
+ f.face=Math.abs(a)>Math.abs(b)?a>0?1:3:b>0?0:2
+ }else{f.phase=0;f.face=s.x>f.x?1:3}
+ }
+ if(walkTime>70){save();walkTime=0}
+ update()
+ if(pending){
+  if(focus===pending){
+   stop();act()
+  }else if(!path.length){
+   pending=null;toast('조금 더 가까운 곳을 눌러 보세요')
+  }
+ }
+}
+function marker(x,y,star){
+ y+=Math.sin(elapsed*3+x)*2
+ if(star){
+ for(let i of [0,1]){box(x-4,y,9,1,'#fffbd7');box(x,y-5,1,11,'#fffbd7');box(x-1,y-1,3,3,'#ffcd65')}
+ }else{
+ oval(x,y,9,9,'#673f35');oval(x,y-1,8,8,'#ffdf80')
+ box(x-1,y-6,3,6,'#773636');box(x-1,y+2,3,2,'#773636');line(x-3,y+8,x,y+11,'#6d4238');line(x+3,y+8,x,y+11,'#6d4238')
+ }
+}
+let shift=.72,followX,followY
+function dusk(){
+ const v=cap((s.x-890)/1020,0,1)
+ c.save()
+ c.globalAlpha=.1+v*.22
+ const sky=c.createLinearGradient(camX,camY,camX+vw*.46,camY+vh)
+ sky.addColorStop(0,'#ffad50');sky.addColorStop(.42,'#ff8e4a');sky.addColorStop(1,'#512862')
+ c.fillStyle=sky;c.fillRect(camX,camY,vw,vh)
+ c.globalCompositeOperation='screen'
+ function light(x,y,r,a){
+ const halo=c.createRadialGradient(x,y,0,x,y,r)
+ halo.addColorStop(0,'#ffffc3');halo.addColorStop(.28,'#ffaf38');halo.addColorStop(1,'#ff7e2900')
+ c.globalAlpha=a;c.fillStyle=halo;c.fillRect(x-r,y-r,2*r,2*r)
+ }
+ for(const o of props)if(o.img.height===72&&Math.abs(s.x-o.x)<vw*.7)light(o.x,o.y-49,30+Math.sin(elapsed*2+o.x)*2,.55+v*.23)
+ if(v>.4)for(let i=0;i<29;i++){
+ let x=camX+(i*159)%vw+Math.sin(elapsed*.5+i)*8,y=camY+(i*67)%vh+Math.sin(i+elapsed)*3
+ light(x,y,5,v*(.5+Math.sin(i+elapsed*2)*.45))
+ }
+ c.restore()
+}
+function draw(){
+ if(s.coast)return coastDraw()
+ if(s.room)return houseDraw()
+ shift+=((talk.hidden ? (riding()?.59:vh>390?.59:.72) : .49)-shift)*.12
+ if(followX==null||dist(followX,followY,s.x,s.y)>105){followX=s.x;followY=s.y}
+ const easing=1-Math.exp(-dtCamera*12)
+ followX+=(s.x-followX)*easing;followY+=(s.y-followY)*easing
+ camX=cap(Math.round(followX-vw*.46),0,W-vw);camY=cap(Math.round(followY-vh*shift),0,H-vh)
+ c=view;c.save();c.translate(-camX,-camY);stamp(land,0,0)
+ if(camX+vw>1160&&camX<1700)for(let i=0;i<140;i++){
+ let x=1170+(i*37)%490,y=38+(i*113)%720
+ if(!water(x,y)||y>383&&y<433)continue
+ let t=Math.sin(elapsed*2.1+i*33)
+ if(t>.25)box(x+t*2,y,2+5*t,1,'#fffbc3')
+ if(t>.9)box(x+5,y-1,1,3,'#fffde7')
+ }
+ if(camX+vw>1200&&camX<1660){
+ for(let i=0;i<3;i++){
+ let x=1420+Math.sin(elapsed*.19)*52-i*16,y=304+Math.cos(elapsed*.54+i)*6+i*6
+ let dir=Math.cos(elapsed*.19)>0?1:-1
+ wrap(x,y,()=>{c.scale(dir,1);box(-13,3,21,1,'#fffbd799');oval(0,0,5,3,i?'#ffda78':'#fff8d9');oval(4,-4,3,3,i?'#ffda78':'#fff8d9');box(6,-4,1,1,dark);box(7,-3,3,2,'#ec8540')})
+ }
+ }
+ if(path.length){let [x,y]=path[0];oval(x,y,6,3,'#fff6c7');oval(x,y,4,2,'#be7837')}
+ let visible=props.filter(o=>o.x>camX-144&&o.x<camX+vw+144&&o.y>=camY-10&&o.y<camY+vh+220)
+ const actor=(x,y,fn)=>visible.push({x,y,fn})
+ if(!s.stage)actor(399,649,()=>{oval(399,649,13,4,shadow);wrap(399,649,()=>person(false,s.x<399?3:1,0))})
+ if(s.stage===1)actor(companion.x,companion.y,()=>{const f=companion;oval(f.x,f.y,14,4,shadow);wrap(f.x,f.y,()=>person(false,f.face,f.phase))})
+ if(s.stage<2)actor(671,624,()=>carriage(671,624,1,0,false))
+ if(s.stage>=5){
+ actor(1868,647,()=>carriage(1868,647,1,0,false))
+ actor(1940,604,()=>{oval(1940,604,12,4,shadow);wrap(1940,604,()=>person(false,1,0))})
+ }
+ actor(s.x,s.y,()=>{
+ if(riding())carriage(s.x,s.y,s.face,moving?phase:0,true)
+ else{oval(s.x,s.y,12,4,shadow);wrap(s.x,s.y,()=>person(true,s.face,moving?phase:0))}
+ })
+ visible.sort((a,b)=>a.y-b.y)
+ for(const o of visible){
+ if(o.fn){o.fn();continue}
+ if(o.fade&&o.y>s.y&&s.y>o.y-o.ay-26&&Math.abs(o.x-s.x)<o.ax+(riding()?58:4))c.globalAlpha=riding()?.18:.42
+ stamp(o.img,o.x-o.ax,o.y-o.ay);c.globalAlpha=1
+ }
+ for(let i=0;i<48;i++){
+ let x=camX+(i*193+elapsed*12)%(vw+20)-10,y=camY+(i*97+elapsed*19)%(vh+15)
+ if(x>810&&x<1230||x<540||x>1770){
+ box(x+Math.sin(i+elapsed*2)*8,y,2,1,i%2?'#fff4dc':'#ffbea7')
+ }}
+ if(s.stage>=3&&s.x>820&&s.x<1230){
+ for(let i=0;i<40;i++){let x=878+(i*37+elapsed*4)%330,y=ry(x)+Math.sin(elapsed+i)*33;box(x,y,2,2,'#fffdea')}
+ }
+ if(!morning())dusk()
+ if(!talk.hidden){
+ const who=$('who').textContent
+ const mat=who.includes('매슈')
+ const x=mat&&!s.stage?399:mat&&s.stage===1?companion.x:mat&&s.stage>=5?1940:s.x+(riding()?(s.face===3?1:-1)*(mat?10:39):0)
+ const y=(mat&&!s.stage?649:mat&&s.stage===1?companion.y:mat&&s.stage>=5?604:s.y)-(riding()?79:mat?84:69)
+ if(mat||who.includes('앤')){
+ oval(x,y,10,6,dark);oval(x,y,9,5,'#fff2cc')
+ for(let j=-1;j<2;j++)box(x+j*4-1,y-1+(Math.round(elapsed*5)%3===j+1?-1:0),2,2,'#733634')
+ }
+ }
+ if(talk.hidden){
+ finds.forEach(([x,y],i)=>{if(finds[i]!==focus&&!s.seen.includes(i))marker(x,y-20,true)})
+ const event=s.stage===6&&s.home===11&&s.shoreDone?null:objective()
+ if(event&&event!==focus){
+ let [x,y]=event
+ marker(x,y-(s.stage===0?86:s.stage===1?74:24),false)
+ }}
+ c.restore()
+}
+function openMap(){
+ stop()
+ const ctx=$('chart').getContext('2d')
+ ctx.drawImage(land,0,0,620,253)
+ for(let o of props)ctx.drawImage(o.img,(o.x-o.ax)*620/W,(o.y-o.ay)*253/H,o.img.width*620/W,o.img.height*253/H)
+ ctx.textAlign='center';ctx.font='bold 17px Book'
+ function dot(x,y,k,r){ctx.fillStyle=k;ctx.beginPath();ctx.arc(x,y,r,0,pi*2);ctx.fill()}
+ for(let i=0;i<events.length;i++){
+ const [x,y]=events[i],a=x*620/W,b=y*253/H
+ const offset=i===4?61:0
+ ctx.fillStyle='#203932';ctx.fillRect(a-31,b-44+offset,62,26);ctx.fillStyle='#fff7cd'
+ ctx.fillText(['역','호텔','꽃길','연못','언덕','집'][i],a,b-25+offset)
+ dot(a,b,'#45372b',8);dot(a,b,i<s.stage?'#a6db77':i===s.stage?'#ffd14c':'#f5e9bb',5)
+ }
+ dot((s.room?1973:s.x)*620/W,(s.room?586:s.y)*253/H,'white',8);dot((s.room?1973:s.x)*620/W,(s.room?586:s.y)*253/H,'#c14a28',5)
+ $('route').textContent=s.stage===6?'초록지붕집에 도착했어요':'빨강은 내 위치　·　노랑은 다음 목적지'
+ $('entries').replaceChildren()
+ if(s.seen.length===5&&s.stage===6)$('route').textContent='❀　첫 여행의 다섯 기억을 모두 모았어요　❀'
+ if(s.room)label('route',upstairs()?'초록지붕집 · 동쪽 방':'초록지붕집 · 부엌')
+ const notes=[s.home>=3?'Anne　·　끝에 e가 붙는 이름':null,s.home>=10?'눈의 여왕과 보니　·　벚나무와 제라늄에게 지어 준 이름':null,...s.keeps.map(i=>extras[i][3]+'　·　'+extras[i][4]),s.stage>2?'기쁨의 하얀 길　·　사과꽃이 머리 위에서 맞닿는 길':null,s.stage>3?'반짝이는 호수　·　다이애나가 사는 집 근처 연못':null,...s.seen.map(i=>finds[i][3]+'　·　'+finds[i][4])].filter(Boolean)
+ if(s.shoreDone)notes.unshift('앤의 발자취　·　볼링브로크 → 토머스 가족 → 해먼드 가족 → 호프턴 고아원')
+ if(s.coast)label('route','해안길　·　화이트샌즈까지 '+(5-s.coast.index)+'구간')
+ if(!notes.length)notes.push('길가에 반짝이는 곳을 살펴보세요. 앤의 상상이 여기에 남아요.')
+ for(let text of notes){let p=document.createElement('p');p.textContent='❀　'+text;$('entries').append(p)}
+ journal.showModal()
+}
+$('map').onclick=openMap
+$('resume').onclick=()=>journal.close()
+$('reset').onclick=()=>{
+ if(!confirm('이 여행의 기록을 지우고 역으로 돌아갈까요?'))return
+ endCoastUI();s={...fresh(),music:s.music};stop();resize();talk.hidden=true;done=null;dialogue=[];save();journal.close();update()
+}
+const bgm=$('bgm')
+function sound(){
+ $('music').classList.toggle('on',s.music);$('music').setAttribute('aria-pressed',s.music)
+ bgm.volume=.2
+ if(s.music&&!document.hidden)bgm.play().catch(()=>{})
+ else bgm.pause()
+}
+$('music').onclick=()=>{s.music=!s.music;sound();save();$('music').blur()}
+document.addEventListener('pointerdown',sound,{once:true})
+document.addEventListener('visibilitychange',sound)
+journal.onclose=()=>document.activeElement.blur()
+let last=0,dtCamera=0
+function loop(t){
+ const dt=cap((t-last)/1000,0,.05);last=t;dtCamera=dt
+ if(!journal.open&&!dishes.open&&!memories.open){elapsed+=dt;if(talk.hidden)move(dt);draw()}
+ requestAnimationFrame(loop)
+}
+function beginJourney(){
+ if([...document.querySelectorAll('.atlas')].every(img=>img.naturalWidth))dressWorld()
+ update();sound();requestAnimationFrame(loop)
+}
+if(document.readyState==='complete')beginJourney()
+else window.addEventListener('load',beginJourney,{once:true})
