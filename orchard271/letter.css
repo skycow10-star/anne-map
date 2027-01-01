@@ -1,0 +1,66 @@
+/* The speaker's ink changes. The paper stays put. */
+#talk:not([hidden]),body.coasting #talk:not([hidden]){
+ background:linear-gradient(103deg,#fff6e4fc,#fffbf1fc 70%,#fff5e2fc);
+ box-shadow:0 4px 16px #3528193d,inset 0 0 0 1px #bc905655;
+ border-radius:13px 18px 14px 17px;
+}
+#talk #who{font:700 15px/22px Menu,sans-serif;letter-spacing:.03em;max-width:calc(100% - 45px)}
+#talk #who:after{width:64px;opacity:.32}
+#talk #words{color:#382923}
+#talk.inner #who{font-family:Book,serif}
+#logBtn{width:44px;height:44px;display:grid;place-items:center;bottom:calc(var(--base) + var(--line-h) - 45px);color:#74523b}
+#logBtn:before{content:none}
+#logBtn:hover{color:#245745}
+#thought{padding:19px 21px 12px;background:#fff9ed;text-align:left;border-radius:18px;max-width:min(450px,94vw)}
+#thought:before{display:none}
+#thought>small{font:600 13px Menu;color:#95472d;letter-spacing:.1em}
+#thought h1{font:700 20px/1.5 Book;margin:5px 0 13px;word-break:keep-all}
+#thought #options button,#play.sheet.almanac #springOpts button{
+ position:relative;margin:0;border-radius:0;border:0;border-top:1px solid #b08d5e50;
+ text-align:left;box-shadow:none;color:#254e40;background:transparent;
+ min-height:48px;padding:11px 24px 11px 4px;font:600 16px/1.4 Menu
+}
+#thought #options button:after,#play.sheet.almanac #springOpts button:after{
+ content:'›';position:absolute;right:6px;top:50%;transform:translateY(-52%);
+ color:#906338;font:22px Georgia,serif
+}
+#play.sheet.almanac{padding:0 18px 10px}
+#play.sheet.almanac:before{aspect-ratio:4.9;margin-bottom:5px}
+#play.sheet.almanac h2{font-size:23px;line-height:1.4}
+#play.sheet.almanac>p{font:14px/1.6 Menu;color:#6f5139;margin:3px 0 8px}
+#play.sheet.almanac #springOpts{grid-template-columns:1fr 1fr;gap:0 16px}
+#play.sheet.almanac #springOpts button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding-block:8px}
+#play.sheet.almanac #springOpts button small{color:#715944;font:13px/1.4 Menu;opacity:1;margin:1px 0 0}
+#play.sheet.almanac .daystrip{margin:10px 0 14px}
+@media(max-width:540px){
+ #play.sheet.almanac:not(.tree) #springOpts:not(.beeGrid):not(.pressOpts){grid-template-columns:minmax(0,1fr)}
+ #play.sheet.almanac #springOpts button{display:grid;grid-template-columns:43% 1fr;align-items:center;gap:6px}
+}
+@media(hover:hover){
+ #thought #options button:hover,#play.sheet.almanac #springOpts button:hover{background:#eae7cf99}
+}
+#thought #options button:focus:not(:focus-visible),#play.sheet.almanac #springOpts button:focus:not(:focus-visible){outline:none}
+@media(max-height:500px){
+ #logBtn{bottom:calc(var(--base) + var(--line-h) - 44px)}
+ #talk #who{font-size:14px}
+ #thought{max-width:min(620px,94vw);padding:10px 16px}
+ #thought h1{font-size:17px;margin:0 0 6px}
+ #thought #options button{font-size:15px;min-height:44px;padding-block:6px}
+ #play.sheet.almanac:before{display:none}
+ #play.sheet.almanac{padding-top:10px}
+ #play.sheet.almanac h2{font-size:18px;margin:0}
+ #play.sheet.almanac #springOpts button{font-size:14px;padding-block:5px}
+}
+
+#play.almanac h2:focus,#thought #prompt:focus{outline:none}
+
+@media(max-width:360px){
+ #play.sheet.almanac{padding-inline:12px;width:95vw}
+ #play.sheet.almanac:before{margin-inline:-12px}
+ #play.sheet.almanac #springOpts button{font-size:15px;grid-template-columns:42% 1fr;padding-inline:2px 15px}
+ #play.sheet.almanac #springOpts button small{font-size:12px}
+}
+@media(max-height:500px) and (min-width:680px){
+ #play.sheet.almanac #springOpts{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #play.sheet.almanac #springOpts button:last-child:nth-child(odd){grid-column:auto}
+}
