@@ -12,6 +12,10 @@ function cook([id,name,usual,story,reply]){
  playBox.className='pantry'
  playBox.innerHTML='<div class="counter"><canvas width="720" height="720" tabindex="0" aria-label="요리판"></canvas><section><small></small><h2></h2><p aria-live="polite"></p><meter min="0" max="1" aria-label="진행"></meter><footer></footer></section></div><button class="dismiss" aria-label="요리 그만두기">×</button>'
  const find=q=>playBox.querySelector(q),cv=find('canvas'),c=cv.getContext('2d'),hint=find('p'),buttons=find('footer'),meter=find('meter')
+ const gauge=document.createElement('div')
+ gauge.className='panGauge'
+ gauge.append(meter)
+ cv.after(gauge)
  find('h2').textContent=name
  find('.dismiss').onclick=()=>playBox.close()
  c.scale(2,2)
@@ -20,6 +24,57 @@ function cook([id,name,usual,story,reply]){
  const pick=ring(8,103,Math.random()*tau).concat([[180,180]])
  const ripe=new Set(Array.from({length:9},(_,i)=>i).sort(()=>Math.random()-.5).slice(0,5))
  const spots=ring(6,66,-.5),pieces=ring(5,81,-Math.PI/2)
+ const dirtCenters=[[242,146],[229,211],[177,230],[116,207],[129,149],[182,123]]
+ const earth=potato?document.createElement('canvas'):null
+ let grains=[],remaining=0,stroke=null
+ function scatterEarth(){
+  earth.width=earth.height=720
+  const g=earth.getContext('2d')
+  g.scale(2,2)
+  // Broken streaks of loose earth along the skin, fixed until the next potato.
+  dirtCenters.forEach(([x,y],i)=>{
+   const count=[11,7,14,10,15,6][i]
+   for(let j=0;j<count;j++){
+    const dx=Math.random()*42-21,dy=Math.random()*21-10
+    const cx=x+dx,cy=y+dy-dx*.48
+    const dust=g.createRadialGradient(cx,cy,1,cx,cy,14)
+    dust.addColorStop(0,'#603f26a8');dust.addColorStop(1,'#71442600')
+    g.fillStyle=dust;g.fillRect(cx-14,cy-14,28,28)
+    for(let k=0;k<54;k++){
+     const a=Math.random()*tau,r=Math.random()**1.7*17
+     const px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r*.7
+     const size=.45+Math.random()**3*3.1
+     g.fillStyle=['#43281788','#422716aa','#613b2299','#321c1199','#a17e4e99'][k%5]
+     g.fillRect(px,py,size,size*.83)
+     if(k%6===0)grains.push([px,py])
+    }
+   }
+  })
+  remaining=grains.length
+  g.globalCompositeOperation='destination-in'
+  g.translate(180,180);g.rotate(.38)
+  const sprite=sprites.get('7-1'),h=222*sprite.height/sprite.width
+  g.drawImage(sprite,-111,-h/2,222,h)
+  g.setTransform(2,0,0,2,0,0)
+  g.globalCompositeOperation='destination-out'
+  g.lineCap='round';g.lineWidth=73
+ }
+ function scrub(p){
+  if(!remaining)return
+  const [x,y]=stroke||p,dx=p[0]-x,dy=p[1]-y
+  const g=earth.getContext('2d')
+  g.beginPath();g.moveTo(x,y);g.lineTo(...p);g.strokeStyle='#000';g.stroke()
+  stroke=p
+  grains=grains.filter(([a,b])=>{
+   const t=Math.max(0,Math.min(1,((a-x)*dx+(b-y)*dy)/(dx*dx+dy*dy||1)))
+   return Math.hypot(a-x-t*dx,b-y-t*dy)>36
+  })
+  const before=progress
+  progress=(1-grains.length/remaining)/.95
+  if(progress>=1)return advance()
+  if(Math.floor(progress*5)>Math.floor(before*5))chime(420+progress*180)
+  refresh()
+ }
  let stage,marks,progress,spoon,angle,turns,active,heat=0,frame,quality='',flower=false,plate=[],key=0
  const live=()=>cv.isConnected&&playBox.open
  const distance=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])
@@ -37,33 +92,58 @@ function cook([id,name,usual,story,reply]){
   const g=c.createRadialGradient(x-r*.26,y-r*.34,2,x,y,r)
   colors.forEach((col,i)=>g.addColorStop(i/(colors.length-1),col));return g
  }
+ // Individual painted cutouts, in atlas pixels. Cache their scaled versions for the oven.
+ const atlas=get('delights'),cutouts=[
+  [29,52,380,333],[438,35,375,359],[860,37,360,358],
+  [72,429,296,368],[468,441,322,348],[866,466,336,330],
+  [31,847,372,372],[435,853,370,365],[950,820,175,419]
+ ]
+ const sprites=new Map()
+ function food(n,x,y,size,rotation=0,shade=1){
+  if(!atlas.naturalWidth)return
+  const [sx,sy,w,h]=cutouts[n],height=size*h/w
+  const cacheKey=n+'-'+shade
+  if(!sprites.has(cacheKey)){
+   const sprite=document.createElement('canvas')
+   sprite.width=w;sprite.height=h
+   const g=sprite.getContext('2d')
+   g.drawImage(atlas,sx,sy,w,h,0,0,w,h)
+   if(shade!==1){
+    g.globalCompositeOperation='source-atop'
+    g.fillStyle=shade>1?'#ffe9b7aa':'#4d1e0a66';g.fillRect(0,0,w,h)
+   }
+   sprites.set(cacheKey,sprite)
+  }
+  c.save();c.translate(x,y);c.rotate(rotation)
+  c.shadowColor='#59220a59';c.shadowOffsetY=size*.055;c.shadowBlur=size*.085
+  c.drawImage(sprites.get(cacheKey),-size/2,-height/2,size,height)
+  c.restore()
+ }
  function fruit(x,y,red=true){
-  c.save();c.translate(x,y);c.rotate(Math.sin(x)*.4)
-  oval(2,6,21,24,'#5b1a1430')
-  const path=new Path2D('M0 26 C-12 25 -35 -13 -14 -20 Q0 -26 14 -20 C35 -13 12 25 0 26')
-  c.fillStyle=red?glaze(0,0,26,'#ff9670','#ef3f2b','#9c1826'):glaze(0,0,26,'#fff9c1','#d4df74','#849740')
-  c.fill(path);c.lineWidth=1.4;c.strokeStyle=red?'#922920':'#627639';c.stroke(path)
-  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)oval(i*(12-j*3),j*10+2,1.1,2,'#ffe18a')
-  for(let i=-2;i<=2;i++)oval(7*i,-18+Math.abs(i),4,10,'#619346','#416334',-i*.8)
-  oval(-10,-8,3,5,'#fff8d98c','',.5);c.restore()
+  food(red?3:4,x,y,stage==='serve'?55:48,Math.sin(x)*.47)
  }
  function bread(x,y){
-  const t=heat/100
-  const col=t>.85?['#dc903a','#89431c','#44241a']:t>=.55?['#ffe198','#eb9a36','#a44715']:['#fff3c5','#f7d58b','#cc8a49']
-  c.save();c.translate(x,y);c.scale(.89+t*.15,.89+t*.15)
-  oval(1,6,42,40,'#71371055')
-  for(let layer=2;layer>=0;layer--){
-   const fill=layer?layer===2?col[2]:col[1]:glaze(0,0,43,...col)
-   if(flower)for(let i=0;i<6;i++)oval(24*Math.cos(i*tau/6),layer*3+24*Math.sin(i*tau/6),19,19,fill)
-   oval(0,layer*3,flower?26:40,flower?26:39,fill)
-  }
-  for(let i=0;i<28;i++)oval(Math.cos(i*2.4)*6*Math.sqrt(i),Math.sin(i*2.4)*6*Math.sqrt(i),1+i%3,.9,i%3?'#8c390948':'#fff7cd99','',i)
-  if(flower)oval(0,0,10,10,'#f7b446','#b8672599')
+  const size=stage==='serve'?99:78+Math.min(heat,70)*.22
+  food(flower?2:1,x,y,size,Math.sin(x+y)*.21,heat<55?2:heat>85?0:1)
   if(id==='honey'&&stage==='serve'){
-   c.beginPath();c.moveTo(-25,-16);c.bezierCurveTo(68,-30,-68,18,23,14)
-   c.strokeStyle='#b75b00';c.lineWidth=6;c.stroke();c.strokeStyle='#ffbe21';c.lineWidth=4;c.stroke()
+   c.save();c.translate(x,y);c.rotate(-.32)
+   c.beginPath();c.moveTo(-20,-20);c.bezierCurveTo(89,-27,-94,20,25,11)
+   c.lineCap='round';c.strokeStyle='#964406bb';c.lineWidth=6;c.stroke()
+   c.strokeStyle='#ffb400df';c.lineWidth=4;c.stroke()
+   c.strokeStyle='#fff19b';c.lineWidth=1;c.stroke();c.restore()
   }
-  c.restore()
+  if(topping)food(5,x,y-6,43,Math.sin(x)*.24)
+ }
+ function guestCard(who){
+  const marilla=who==='마릴라'
+  action(who,()=>serve(who))
+  const b=buttons.lastChild,face=document.createElement('canvas')
+  b.setAttribute('aria-label',who+'와 함께 먹기')
+  face.width=face.height=108;face.setAttribute('aria-hidden','true')
+  const ctx=face.getContext('2d')
+  if(marilla){ctx.translate(108,0);ctx.scale(-1,1)}
+  ctx.drawImage(adults[marilla?12:7],marilla?33:31,0,marilla?55:62,marilla?55:62,0,2,108,108)
+  b.prepend(face)
  }
  function guide(x,y,r){
   c.save();c.setLineDash([6,5]);c.lineWidth=2.5;c.strokeStyle='#fffbd8';c.shadowColor='#713119';c.shadowBlur=5
@@ -85,9 +165,7 @@ function cook([id,name,usual,story,reply]){
    guide(180,180,80)
    const [x,y]=spoon
    c.save();c.translate(x,y);c.rotate(-.88)
-   oval(2,-37,9,72,'#4d250952')
-   oval(0,-47,7,68,'#cd8540','#763914')
-   oval(0,0,19,28,'#e9ac5d','#713916');oval(0,0,14,22,glaze(0,0,22,'#b26123','#803913','#d58b43'));c.restore()
+   food(8,0,-47,61);c.restore()
   }else if(berry){
    if(stage==='pick')pick.forEach(([x,y],i)=>{if(!marks.has(i))fruit(x,y,ripe.has(i))})
    else plate.forEach(([x,y])=>fruit(x,y))
@@ -103,29 +181,24 @@ function cook([id,name,usual,story,reply]){
    })
   }else if(soup){
    plate.forEach(([x,y])=>{
-     oval(x+2,y+2,17,16,'#a5350038')
-     for(let i=0;i<5;i++){
-      const a=i*tau/5+x
-      oval(x+10*Math.cos(a),y+10*Math.sin(a),10,7,glaze(x,y,21,'#ffe19d','#fff9df','#f6d28d'),'',a)
-     }
-     oval(x,y,6,6,glaze(x,y,6,'#fff37b','#ec9410'))
+     food(6,x,y,41,Math.sin(x))
    })
   }else if(potato){
-   oval(182,190,105,83,'#62351755')
-   oval(180,180,105,83,glaze(180,180,110,'#ffe097','#ce8236',heat>85?'#35180e':'#80421b'),'#67331a')
-   for(let i=0;i<36;i++)oval(180+15*Math.sqrt(i)*Math.cos(i*2.4),180+12*Math.sqrt(i)*Math.sin(i*2.4),2.6,1.4,'#71301088')
+   if(stage==='serve')food(0,180,181,228,0,heat>85?0:1)
+   else {
+   food(7,180,180,222,.38,heat>85?0:1)
+   if(stage==='clean'&&sprites.has('7-1')){
+    if(!remaining)scatterEarth()
+    c.drawImage(earth,0,0,360,360)
+   }
    spots.forEach(([x,y],i)=>{
-    if(stage==='clean'&&!marks.has(i))oval(x,y,19,15,'#603212cc','#94561b',i)
     if(stage==='score'&&!marks.has(i))guide(x,y,14)
     if(stage==='score'&&marks.has(i)||stage==='oven'||stage==='serve')oval(x,y,4,7,'#592312','#e3a04b',.55)
    })
-   if(stage==='serve'){oval(180,180,82,26,'#fff0a8','#93421f',-.3);c.fillStyle='#ffcd46';c.fillRect(161,161,38,35)}
+   }
   }else buns.forEach(([x,y],i)=>{
    if(stage==='shape'&&!marks.has(i))guide(x,y,39)
-   else {
-    bread(x,y)
-    if(topping){c.save();c.translate(x,y);c.scale(.64,.64);fruit(0,0);c.restore()}
-   }
+   else bread(x,y)
   })
   if(stage==='oven'){c.fillStyle='rgba(108,35,8,'+Math.max(0,(heat-58)/160)+')';c.fillRect(0,0,360,360)}
  }
@@ -180,6 +253,14 @@ function cook([id,name,usual,story,reply]){
  }
  function refresh(){
   meter.value=progress
+  gauge.style.setProperty('--fill',progress*100+'%')
+  if(stage==='oven'){
+   const status=heat<55?'warming':heat<=85?'golden':'hot'
+   if(buttons.dataset.heat!==status){
+    buttons.dataset.heat=status
+    if(heat>0)buttons.firstChild.textContent=status==='golden'?'지금 꺼내기':status==='hot'?'얼른 꺼내기':'꺼내기'
+   }
+  }
   const phase=steps.indexOf(stage)+1
   find('small').textContent=stage==='serve'?(quality||'오늘의 식탁'):phase+' / '+(steps.length-1)+'　·　'+({mix:'둥글게 젓기',shape:'모양 찍기',oven:'오븐 앞에서',clean:'흙 털기',score:'구멍 내기',pick:'딸기 고르기',plate:'접시 꾸미기',cut:'재료 썰기',cream:'크림 꽃 피우기'})[stage]
   paint()
@@ -187,6 +268,10 @@ function cook([id,name,usual,story,reply]){
  function start(next){
   stage=next;marks=new Set();progress=turns=key=0;angle=active=null;spoon=[115,180]
   cv.dataset.stage=stage
+  playBox.classList.toggle('plated',stage==='serve')
+  if(stage==='serve')find('section').append(buttons)
+  else gauge.after(buttons)
+  meter.setAttribute('aria-label',stage==='oven'?'굽기 정도':'요리 진행')
   buttons.replaceChildren()
   hint.textContent={
    mix:'점선을 따라 손가락으로 두 바퀴 저어요. 한 점씩 짚어도 돼요.',
@@ -197,8 +282,8 @@ function cook([id,name,usual,story,reply]){
    cut:'흰 선을 따라 쓸거나 톡 눌러 다섯 조각을 반으로 잘라요.',
    clean:'갈색 흙이 묻은 곳을 문질러 씻어요.',
    score:'점선을 짚어 김이 빠져나갈 구멍을 내요.',
-   oven:'노릇한 빛이 돌면 꺼내요. 너무 오래 두면 가장자리가 타요.',
-   serve:'누구와 함께 먹을까요?'
+   oven:'위쪽 눈금이 초록 칸에 오면 꺼내요. 오래 두면 가장자리가 타요.',
+   serve:'오늘은 누구와 나눌까?'
   }[stage]
   if(stage==='shape'){
    const toggle=()=>{buttons.replaceChildren();['동그라미','꽃 모양'].forEach((label,i)=>action(label,()=>{flower=!!i;toggle();paint()},!!i!==flower))}
@@ -211,14 +296,14 @@ function cook([id,name,usual,story,reply]){
   if(stage==='oven')action('오븐에 넣기',oven)
   if(stage==='serve'){
    progress=1
-   action('매슈와',()=>serve('매슈'))
-   action('마릴라와',()=>serve('마릴라'))
+   guestCard('매슈');guestCard('마릴라')
    if(steps.includes('shape')&&l.bag.berry>0){
     action('딸기 1개 얹기',()=>{
      topping=!topping
      buttons.lastChild.textContent=topping?'딸기 빼기':'딸기 1개 얹기'
      paint()
     },true)
+    buttons.lastChild.classList.add('garnish')
    }
   }
   refresh()
@@ -229,6 +314,7 @@ function cook([id,name,usual,story,reply]){
   refresh()
  }
  function touch(p){
+  if(stage==='clean')return scrub(p)
   const [x,y]=p,r=distance(p,[180,180])
   if(stage==='mix'){
    if(r<32||r>143){angle=null;return}
@@ -251,7 +337,7 @@ function cook([id,name,usual,story,reply]){
    }
    plate.push(p);chime(480+plate.length*36);return updatePlate()
   }
-  const targets={shape:buns,clean:spots,score:spots,cut:pieces,pick}[stage]
+  const targets={shape:buns,score:spots,cut:pieces,pick}[stage]
   if(!targets)return
   const i=targets.findIndex(q=>distance(p,q)<(stage==='shape'?46:32))
   if(i<0||marks.has(i))return
@@ -266,6 +352,7 @@ function cook([id,name,usual,story,reply]){
  }
  cv.onpointerdown=e=>{
   if(active!==null||!live())return
+  stroke=null
   cv.setPointerCapture(e.pointerId);active=e.pointerId;touch(point(e))
  }
  cv.onpointermove=e=>{if(active===e.pointerId&&['mix','clean','cut'].includes(stage))touch(point(e))}
@@ -273,14 +360,15 @@ function cook([id,name,usual,story,reply]){
  cv.onkeydown=e=>{
   if(!['ArrowLeft','ArrowRight','Enter',' '].includes(e.key))return
   e.preventDefault();e.stopPropagation()
-  const targets={mix:ring(12,80),shape:buns,clean:spots,score:spots,cut:pieces,pick,plate:ring(5,72),cream:ring(8,76)}[stage]
+  const targets={mix:ring(12,80),shape:buns,clean:dirtCenters,score:spots,cut:pieces,pick,plate:ring(5,72),cream:ring(8,76)}[stage]
   if(!targets)return
   const previous=stage
   if(e.key.startsWith('Arrow'))key=(key+(e.key==='ArrowLeft'?-1:1)+targets.length)%targets.length
-  else{const p=targets[key];key=(key+1)%targets.length;touch(p)}
+  else{const p=targets[key];key=(key+1)%targets.length;stroke=null;touch(p)}
   if(previous===stage&&key<targets.length&&stage!=='mix'){paint();guide(...targets[key],28)}
  }
  start(steps[0])
+ if(!atlas.naturalWidth)atlas.addEventListener('load',()=>{if(live())paint()},{once:true})
  if(!get('supper').naturalWidth)get('supper').addEventListener('load',()=>{if(live())paint()},{once:true})
  cv.focus({preventScroll:true})
 }
