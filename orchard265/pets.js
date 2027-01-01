@@ -1,0 +1,426 @@
+'use strict'
+function animalData(id){
+ const l=life()
+ l.pets??={}
+ return l.pets[id]??={name:'',trust:0,days:0,last:0}
+}
+function animalName(id){
+ return animalData(id).name||(id==='mare'?'밤색 암말':'갈색 암탉')
+}
+function animalRank(id){
+ return ['조심스러운 첫인사','익숙한 발소리','다정한 친구','둘도 없는 단짝'][Math.min(3,Math.floor(animalData(id).trust/2))]
+}
+function petMemory(id){
+ return id==='mare'?'주머니는 비어 있었는데 먼저 울타리까지 달려와 주었다. 당근이 아니라 나를 기다렸던 거야!':'작은 발자국을 세어 보았다. 내 발자국 둘 옆에 콕콕 찍힌 커다란 별 둘, 그리고 아주 조그만 별 여섯.'
+}
+function henApproach(){
+ const affection=life().pets?.hen?.trust||0
+ return affection>=2&&dist(s.x,s.y,444,240)<105?Math.max(-23,Math.min(38,(s.x-444)*.51)):0
+}
+function coopPage(){animalCare('hen')}
+const animalCuts=[
+ [38,22,335,362],[433,34,349,349],[848,48,365,339],
+ [49,411,320,391],[435,495,388,279],[928,478,240,300],
+ [22,850,369,379],[431,872,383,322],[850,844,391,360],
+ [138,120,411,419],[812,52,330,540],[76,761,490,360],[728,680,440,496]
+]
+function animalCare(id){
+ if(!farmReady()||!s.returnTo)return
+ const l=life(),day=l.day,pet=animalData(id),mare=id==='mare'
+ const done=key=>l.done.includes(key)
+ if(mare)remember('horse')
+ springPanel('','','')
+ playBox.className='byre'
+ playBox.innerHTML=`<div class="petLayout"><div class="petScene"></div><section>
+ <div class="petDay"></div><button class="petName"></button><div class="petHearts"></div>
+ <div class="petRank"></div><p aria-live="polite"></p><footer></footer></section></div><button class="dismiss" aria-label="닫기">×</button>`
+ const q=sel=>playBox.querySelector(sel),scene=q('.petScene'),bar=q('footer'),note=q('p')
+ const live=()=>scene.isConnected&&playBox.open&&l.day===day
+ let revision=0
+ function later(ms,fn){
+  const turn=revision
+  setTimeout(()=>{if(live()&&turn===revision)fn()},ms)
+ }
+ function position(el,x,y){el.style.left=x+'%';el.style.top=y+'%'}
+ function sprite(n,width){
+  const atlas=get(n>=9?'plumeArt':'flockArt')
+  const cv=document.createElement('canvas')
+  cv.width=cv.height=200;cv.style.width=width+'%'
+  const g=cv.getContext('2d')
+  function pose(index){
+   if(!atlas.naturalWidth)return
+   const [x,y,w,h]=animalCuts[index],k=198/Math.max(w,h)
+   g.clearRect(0,0,200,200);g.imageSmoothingQuality='high'
+   g.drawImage(atlas,x,y,w,h,100-w*k/2,100-h*k/2,w*k,h*k)
+  }
+  cv.pose=pose
+  if(atlas.naturalWidth)pose(n)
+  else atlas.addEventListener('load',()=>pose(n),{once:true})
+  return cv
+ }
+ function spot(label,x,y,width,fn,art=-1,cls=''){
+  const b=document.createElement('button')
+  b.type='button';b.className='petSpot '+cls;b.setAttribute('aria-label',label)
+  position(b,x,y);b.style.width=width+'%'
+  if(art>=0)b.append(sprite(art,100))
+  b.onclick=()=>{if(live()&&b.isConnected)fn(b)}
+  scene.append(b);return b
+ }
+ function action(text,fn,light=false){
+  const b=document.createElement('button')
+  b.textContent=text;b.className=light?'pale':''
+  b.onclick=()=>{if(live()&&b.isConnected)fn()}
+  bar.append(b)
+  return b
+ }
+ function show(){
+  q('.petDay').textContent=(mare?'헛간':'닭장')+'　·　'+day+'일째'
+  q('.petName').textContent=animalName(id)
+  q('.petName').setAttribute('aria-label',animalName(id)+' 이름 지어 주기')
+  q('.petRank').textContent=animalRank(id)
+  const hearts=q('.petHearts')
+  hearts.setAttribute('aria-label','친밀도 '+pet.trust+' / 6')
+  hearts.innerHTML=Array.from({length:6},(_,i)=>'<span class="'+(i<pet.trust?'lit':'')+'">♥</span>').join('')
+ }
+ function reset(tile,text){
+  revision++
+  scene.replaceChildren();bar.replaceChildren();scene.onpointerdown=scene.onpointermove=scene.onpointerup=scene.onpointercancel=null
+  scene.dataset.tile=tile
+  note.textContent=text
+  show()
+ }
+ function friend(key,entry){
+  if(done(key))return false
+  if(pet.last!==day){pet.last=day;pet.days++}
+  pet.trust=Math.min(6,pet.trust+1)
+  if(pet.trust===6&&!pet.keepsake){
+   pet.keepsake=day
+   l.log.unshift(day+'일째 · '+animalName(id)+'와 단짝이 된 날. '+petMemory(id))
+  }
+  record(key,entry);show();update();return true
+ }
+ function sparkle(x,y){
+  const heart=document.createElement('span')
+  heart.className='petJoy';heart.textContent='♥';position(heart,x,y);scene.append(heart)
+  setTimeout(()=>heart.remove(),960)
+ }
+ function movePoint(e){
+  const r=scene.getBoundingClientRect()
+  return [(e.clientX-r.left)*100/r.width,(e.clientY-r.top)*100/r.height]
+ }
+ function namePet(){
+  if(!live())return
+  home()
+  bar.replaceChildren()
+  note.textContent='내가 부를 이름을 지어 줄까?'
+  const input=document.createElement('input')
+  input.maxLength=8;input.placeholder=mare?'별빛':'모래알';input.value=pet.name
+  input.setAttribute('aria-label','동물 이름')
+  bar.append(input)
+  const submit=action('이름 짓기',()=>{
+   const name=input.value.trim()
+   if(!name){input.focus();return}
+   pet.name=name;save();update();home(name+'! 이제 이렇게 불러 줄게.')
+  })
+  input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)submit.click()}
+  action('취소',()=>home(),true);input.focus()
+ }
+ q('.petName').onclick=namePet
+ q('.dismiss').onclick=()=>{save();playBox.close();update()}
+ function home(message){
+  if(mare)stable(message)
+  else if(l.eggReady)nest()
+  else yard(message)
+ }
+ function switchAnimal(){
+  playBox.close();goField(mare?8:2)
+ }
+ function stable(message){
+  const groomed=done('groom'),fed=done('feed')
+  const greet=['귀를 쫑긋 세웠어. 갈기에 붙은 잎부터 살살 털어 줄까?','날 알아보고 코를 내미네. 오늘도 갈기를 빗어 줄게.','멀리서도 내 걸음 소리를 알아듣는구나!','눈을 감아도 나인 줄 알지? 우리만의 인사를 해 볼까?']
+  reset(groomed?1:0,message||(groomed?'손바닥에 따뜻한 숨이 닿았어. 가만히 쓰다듬어 줄까?':greet[Math.floor(pet.trust/2)]))
+  const [x,y]=groomed?[57,76]:[70,63]
+  spot('코끝 쓰다듬기',x,y,26,()=>{
+   sparkle(x,y-15)
+   note.textContent=pet.trust>=4?'내 손을 따라 코끝을 비비네. 이제 우린 비밀도 나누는 사이야.':'손 냄새를 맡고는 푸르르 콧김을 내뿜었어!'
+  })
+  if(!groomed)action('갈기 빗기',brush)
+  if(!fed&&l.bag.carrot)action('당근 주기',carrot)
+  if(groomed||pet.trust>=2)action(done('hoof')?'다시 인사':'발굽 인사',hoof,done('hoof'))
+  if(!fed&&!l.bag.carrot)action('텃밭 가기',()=>{playBox.close();goField(4)},true)
+  action('닭장으로',switchAnimal,true).classList.add('otherPet')
+  if(groomed)sparkle(79,41)
+ }
+ function brush(){
+  reset(0,'갈기를 따라 빗을 움직여요. 잎을 하나씩 눌러도 좋아요.')
+  const tool=sprite(7,22);tool.className='petTool';position(tool,19,86);scene.append(tool)
+  const leaves=[]
+  function clearLeaf(leaf){
+   if(!leaf.isConnected)return
+   leaf.remove();chime(440+leaves.filter(n=>!n.isConnected).length*58)
+   if(leaves.every(n=>!n.isConnected)){
+    const wish=thread('feed')&&day>thread('feed').day
+    friend('groom',animalName(id)+'의 헝클어진 갈기를 곱게 빗었다.')
+    if(wish)grantWish('feed')
+    stable(wish?'어제 당근을 준 날 기억했구나! 내 작은 소망이 이루어졌어.':'눈을 감고 목을 기댔어. 이젠 내 빗질을 좋아하나 봐.')
+   }
+  }
+  const points=[[35,21],[22,34],[15,49],[11,65],[14,80]]
+  points.forEach(([x,y],i)=>{
+   const leaf=spot('갈기의 잎 '+(i+1),x+3*Math.sin(day+i),y,14,clearLeaf,8,'maneLeaf')
+   leaf.firstChild.style.rotate=(day*47+i*80)+'deg'
+   leaves.push(leaf)
+  })
+  let last=null
+  function sweep(e){
+   const [x,y]=movePoint(e),[a,b]=last||[x,y],dx=x-a,dy=y-b
+   last=[x,y];position(tool,x,y)
+   for(const leaf of leaves){
+    const u=parseFloat(leaf.style.left)-a,v=parseFloat(leaf.style.top)-b
+    const t=Math.max(0,Math.min(1,(u*dx+v*dy)/(dx*dx+dy*dy||1)))
+    if(Math.hypot(u-t*dx,v-t*dy)<11)clearLeaf(leaf)
+   }
+  }
+  scene.onpointerdown=e=>{last=null;scene.setPointerCapture(e.pointerId);sweep(e)}
+  scene.onpointermove=e=>{if(scene.hasPointerCapture(e.pointerId))sweep(e)}
+  action('잠시 쉬기',()=>stable(),true)
+ }
+ function carry(item,goal,finish){
+  let held=null
+  item.onpointerdown=e=>{
+   held=e.pointerId;item.setPointerCapture(held)
+  }
+  item.onpointermove=e=>{if(held===e.pointerId)position(item,...movePoint(e))}
+  item.onpointerup=e=>{
+   if(held!==e.pointerId)return
+   held=null
+   const [x,y]=movePoint(e)
+   if(Math.hypot(x-goal[0],y-goal[1])<18)finish()
+   else position(item,17,82)
+  }
+  item.onpointercancel=()=>{held=null;position(item,17,82)}
+ }
+ function carrot(){
+  reset(0,'당근을 코끝까지 끌어다 주세요. 코끝을 톡 짚어도 돼요.')
+  const target=[70,64]
+  function feed(){
+   if(!live()||done('feed')||!l.bag.carrot)return
+   l.bag.carrot--;l.friends[0]++
+   friend('feed','내가 기른 당근을 '+animalName(id)+'에게 건넸다.')
+   chime(790);stable('아삭아삭! 손바닥까지 핥았어. 내일도 내 발소리를 기억할까?')
+  }
+  spot('코끝에 당근 건네기',...target,20,feed,-1,'petRing')
+  carry(spot('당근',17,82,24,()=>{note.textContent='반짝이는 코끝을 짚어 주세요.'},6),target,feed)
+  action('도로 넣기',()=>stable(),true)
+ }
+ function hoof(){
+  reset(0,'반짝이는 곳을 잘 보세요. 같은 순서로 인사를 돌려줘요.')
+  const points=[[60,28],[46,49],[69,65]],length=3+Math.floor(pet.trust/3)
+  const pattern=[day%3]
+  for(let i=1;i<length;i++)pattern.push((pattern[i-1]+1+((day*i+i*i+day)%3===0?1:0))%3)
+  let locked=true,index=0
+  function flash(i){
+   const b=pads[i]
+   b.classList.add('blink');chime([430,570,710][i])
+   later(410,()=>b.classList.remove('blink'))
+  }
+  const pads=points.map(([x,y],i)=>spot(['이마','볼','코끝'][i],x,y,16,()=>{
+   if(locked)return
+   if(i!==pattern[index]){
+    index=0;note.textContent='고개를 갸웃하네. 처음부터 한 번 더 보여 줄게.'
+    locked=true;later(750,play);return
+   }
+   flash(i);index++
+   note.textContent='좋아, 그다음은?　'+index+' / '+length
+   if(index===length){
+    locked=true
+    friend('hoof',animalName(id)+'와 둘만의 인사를 주고받았다.')
+    later(420,()=>stable('앞발로 땅을 톡톡! 우리 둘만 아는 인사야.'))
+   }
+  },-1,'petRing'))
+  function play(){
+   locked=true;index=0;again.disabled=true
+   note.textContent='반짝이는 순서를 기억해요. 모두 '+length+'번이에요.'
+   pattern.forEach((v,k)=>later(440+k*760,()=>flash(v)))
+   later(length*760+240,()=>{locked=false;again.disabled=false;note.textContent='이제 앤 차례! 같은 순서로 짚어 주세요.'})
+  }
+  const again=action('다시 보기',play)
+  action('쉬기',()=>stable(),true);play()
+ }
+ function chickWalk(){
+  reset(2,'마당을 짚어 암탉을 이끌어요. 모이 다섯 번 안에 병아리 셋을 만나 닭장으로 돌아와요.')
+  const door=[35,43],bird=sprite(0,22),flock=[],line=[]
+  const layouts=[[[16,76],[52,83],[82,50]],[[21,61],[70,83],[86,57]],[[23,85],[58,49],[81,78]]]
+  let here=door,used=0,busy=false
+  const trail=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  trail.setAttribute('viewBox','0 0 100 100')
+  trail.innerHTML='<polyline fill="none" stroke="#fff1b8" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="1 3"/>'
+  scene.append(trail)
+  const points=[door]
+  bird.className='henSprite';position(bird,...door);scene.append(bird)
+  const gate=spot('닭장으로 돌아가기',...door,17,()=>lead(door),-1,'petRing')
+  for(const [i,point] of layouts[day%3].entries()){
+   const b=spot('병아리 '+(i+1),...point,14,()=>lead(point),12,'stray')
+   flock.push({b,point})
+  }
+  function lead(to){
+   if(busy||used>=5||to[1]<35||to[1]>94||to[0]<6||to[0]>94)return
+   const [a,b]=here,dx=to[0]-a,dy=to[1]-b,len=Math.hypot(dx,dy)
+   if(len<5)return
+   busy=true;used++
+   const ms=reduced.matches?0:Math.round(len*11)
+   points.push(to);trail.firstChild.setAttribute('points',points.join(' '))
+   bird.style.scale=dx<0?'-1 1':'1 1'
+   bird.style.transitionDuration=ms+'ms'
+   for(let t=0;t<ms;t+=110)later(t,()=>bird.pose(t%220?0:1))
+   position(bird,...to)
+   for(const chick of flock){
+    const [x,y]=chick.point
+    const t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(len*len)))
+    if(!chick.found&&Math.hypot(x-a-t*dx,y-b-t*dy)<12){
+     chick.found=true;line.push(chick)
+     later(ms*t,()=>{sparkle(x,y);chime(730)})
+    }
+   }
+   line.forEach(({b},i)=>{
+    b.style.transitionDuration=ms+'ms'
+    position(b,to[0]+(to[0]>50?-1:1)*(10+i*9),to[1]+4+i%2*4)
+   })
+   here=to
+   later(ms+60,()=>{
+    bird.pose(0);busy=false
+    if(line.length===3&&Math.hypot(to[0]-door[0],to[1]-door[1])<11){
+     busy=true;chime(950)
+     friend('chicks','병아리 세 마리를 엄마와 함께 닭장까지 데려다주었다.')
+     note.textContent='하나, 둘, 셋! 조그만 솜뭉치들이 모두 돌아왔어.'
+     gate.classList.remove('petRing')
+    }else if(used===5)note.textContent='모이가 다 떨어졌네. 한 줄로 둘을 지나가면 모이를 아낄 수 있어!'
+    else note.textContent='병아리 '+line.length+' / 3　·　모이 '+(5-used)+'번 남음. '+(line.length===3?'빛나는 닭장 입구로 돌아가요.':'다음 병아리는 어디 있지?')
+   })
+  }
+  scene.onpointerup=e=>{if(e.target===scene)lead(movePoint(e))}
+  action('다시 하기',chickWalk,true);action('마당으로',()=>yard())
+ }
+ function nest(){
+  reset(3,'어느 둥지에 달걀이 있을까? 하얀 깃털이 두 장 붙은 자리를 찾아봐요.')
+  const target=(day*7+Math.floor(day/3))%3,points=[[28,34],[71,34],[50,66]]
+  let open=false
+  points.forEach(([x,y],i)=>{
+   const place=spot('둥지 '+(i+1)+(i===target?' 깃털 두 장':' 깃털 한 장'),x,y,32,b=>{
+    if(open)return
+    if(i!==target){b.disabled=true;b.style.opacity=.25;note.textContent='폭신한 지푸라기만 있네. 다른 둥지를 살펴볼까?';return}
+    open=true;scene.querySelectorAll('.eggNest').forEach(el=>el.remove())
+    const count=l.nestEggs||1
+    for(let j=0;j<Math.min(3,count);j++){
+     const egg=sprite(5,18);egg.className='eggFound'
+     position(egg,x+9*(j-(Math.min(3,count)-1)/2),y-(j%2)*4)
+     scene.append(egg)
+    }
+    note.textContent='따뜻한 달걀이 '+count+'개! 앞치마에 조심조심 담아 가자.'
+    chime(850);bar.replaceChildren()
+    action('달걀 담기',()=>{
+     if(!l.eggReady)return
+     for(let j=0;j<count;j++)pack('egg')
+     l.eggReady=false;l.nestEggs=0
+     record('egg','짚 사이에서 따뜻한 달걀 '+count+'개를 찾았다.')
+     update();yard('달걀을 담았어. 오늘도 모이를 따라올까?')
+    })
+   },-1,'eggNest')
+   place.append(sprite(9,37))
+   if(target===i)place.append(sprite(9,37))
+  })
+ }
+ function yard(message){
+  const fed=done('grain'),watered=done('drink')
+  const count=l.grainTrail?.day===day?l.grainTrail.points.length:0
+  const greet=pet.trust>=4?'병아리까지 마중 나왔어! 금빛 이삭 세 곳에 모이를 뿌려 볼까?':pet.trust?'내 발소리를 알아듣네! 금빛 이삭 셋을 찾으면 내일은 달걀이 두 개야.':'마당에 모이를 세 번 뿌려요. 금빛 이삭이 있는 곳을 짚어 볼까요?'
+  reset(2,message||(watered?'오늘은 푹 쉬렴. 내일 아침 둥지를 살펴봐야지.':fed?'물통을 그릇까지 끌어다 놓거나 그릇을 톡 짚어 주세요.':greet))
+  const trail=l.grainTrail?.day===day?l.grainTrail:(l.grainTrail={day,points:[],seeds:[]})
+  const bird=sprite(0,25);bird.className='henSprite';scene.append(bird)
+  const bowl=[82,74],perch=trail.points.at(-1)||[31,48]
+  position(bird,...(watered?[63,66]:perch))
+  if(pet.trust>=4){
+   const chick=sprite(12,11);chick.className='petChick';position(chick,watered?46:17,watered?70:48);scene.append(chick)
+  }
+  let busy=false
+  function walk(to,finish){
+   busy=true
+   const [x,y]=to,from=[parseFloat(bird.style.left),parseFloat(bird.style.top)]
+   bird.style.scale=x<from[0]?'-1 1':'1 1'
+   const ms=reduced.matches?0:Math.min(1050,240+Math.hypot(x-from[0],y-from[1])*11)
+   bird.style.transitionDuration=ms+'ms'
+   bird.getBoundingClientRect()
+   position(bird,x,y)
+   for(let t=0;t<ms;t+=115)later(t,()=>bird.pose(Math.round(t/115)%2?0:1))
+   later(ms,()=>{bird.pose(2);chime(560);later(290,()=>{bird.pose(0);busy=false;finish()})})
+  }
+  const dish=spot('물그릇',...bowl,22,()=>{
+   if(!fed)note.textContent='먼저 마당에 모이를 세 번 뿌려 볼까?'
+   else if(!watered)drink()
+   else sparkle(65,53)
+  },watered?4:11,'waterDish')
+
+  function drink(){
+   if(busy||done('drink'))return
+   busy=true
+   dish.replaceChildren(sprite(4,100));scene.querySelector('.pail')?.remove()
+   walk([64,68],()=>{
+    record('drink','물그릇에 맑은 물을 채웠다.')
+    finishCare()
+   })
+  }
+  function finishCare(){
+   const bonus=trail.seeds.length===3&&pet.trust>=1
+   if(bonus&&!done('henBonus'))record('henBonus','이삭을 셋 다 찾아냈다. 내일은 달걀이 두 개!')
+   friend('hen',animalName(id)+'에게 모이와 물을 주었다.')
+   yard(bonus?'세 이삭을 다 먹었어! 내일은 달걀 두 개를 찾아보자.':'만족스러운 꼬꼬 소리! 내일은 둥지에 달걀이 있을 거야.')
+  }
+  if(!fed){
+   const patches=[[19,64],[42,81],[65,53],[50,55],[23,81],[68,84]]
+   const targets=[[0,1,2],[3,4,5],[0,3,5],[1,2,4]][(day-1)%4]
+   const scatter=(x,y)=>{
+    if(busy||x<5||x>95||y<39||y>92||Math.hypot(x-82,y-74)<10)return
+    const k=targets.find(i=>!trail.seeds.includes(i)&&Math.hypot(x-patches[i][0],y-patches[i][1])<10)
+    const grains=document.createElement('span')
+    grains.className='crumbs';position(grains,x,y);scene.append(grains)
+    walk([x+(x<parseFloat(bird.style.left)?8:-8),y-6],()=>{
+     grains.remove()
+     if(k!==undefined){
+      trail.seeds.push(k);scene.querySelector('[data-seed="'+k+'"]')?.remove();sparkle(x,y-11)
+     }
+     trail.points.push([x,y]);save()
+     if(trail.points.length===3){
+      record('grain','마당에 모이를 뿌리자 암탉이 쪼르르 따라왔다.')
+      if(watered)finishCare()
+      else yard()
+     }else note.textContent='모이 '+trail.points.length+' / 3　·　금빛 이삭 '+trail.seeds.length+' / 3'
+    })
+   }
+   for(const k of targets)if(!trail.seeds.includes(k)){
+    const [x,y]=patches[k]
+    const patch=spot('금빛 이삭 '+(k+1),x,y,15,()=>scatter(x,y),-1,'ear')
+    patch.dataset.seed=k
+    patch.append(sprite(10,95))
+   }
+   scene.onpointerup=e=>{if(e.target===scene)scatter(...movePoint(e))}
+   if(count)note.textContent='모이 '+count+' / 3　·　금빛 이삭 '+trail.seeds.length+' / 3'
+  }else if(!watered){
+   const pail=spot('물통',17,82,22,()=>{note.textContent='오른쪽의 물그릇을 눌러 주세요.'},3,'pail')
+   carry(pail,bowl,drink)
+  }else{
+   sparkle(62,46)
+   if(pet.trust>=2){
+    action(done('chicks')?'다시 소풍':'병아리 소풍',chickWalk)
+    action('이름 부르기',()=>{
+     if(busy)return
+     note.textContent=animalName(id)+'! 여기야, 이리 와!'
+     walk([44,81],()=>{sparkle(44,68);note.textContent='고개를 갸웃하더니 내 발밑까지 쪼르르 달려왔어.'})
+    })
+   }
+   action('부엌으로',()=>{playBox.close();goHouse(1)},true)
+  }
+  action('말에게 가기',switchAnimal,true).classList.add('otherPet')
+ }
+ home()
+ playBox.scrollTop=0
+}
