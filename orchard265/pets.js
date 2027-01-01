@@ -86,6 +86,7 @@ function animalCare(id){
   revision++
   scene.replaceChildren();bar.replaceChildren();scene.onpointerdown=scene.onpointermove=scene.onpointerup=scene.onpointercancel=null
   scene.dataset.tile=tile
+  bar.style.visibility=''
   note.textContent=text
   show()
  }
@@ -135,15 +136,58 @@ function animalCare(id){
  function switchAnimal(){
   playBox.close();goField(mare?8:2)
  }
- function stable(message){
+ // Cross-fade the painted poses without moving the scenery or hit targets.
+ function pose(which){
+  const old=scene.querySelector('.marePose:last-of-type')||scene.querySelector('.marePose')
+  if(old?.dataset.pose===which)return
+  const panel=document.createElement('div')
+  panel.className='marePose';panel.dataset.pose=which
+  scene.append(panel)
+  if(!reduced.matches)panel.animate([{opacity:0},{opacity:1}],{duration:140})
+  if(old)later(145,()=>old.remove())
+ }
+ function strokes(resting){
+  let hand=null,prev,travel=0,started=0,session=0
+  const inside=(x,y)=>((x-50)/29)**2+((y-45)/36)**2<1||((x-22)/18)**2+((y-58)/28)**2<1
+  function relax(){
+   const turn=++session
+   pose(resting?'lower':'blink')
+   note.textContent='손바닥에 따뜻한 숨이 닿았어. 천천히 쓸어 볼까?'
+   later(950,()=>{if(session===turn&&hand===null)pose(resting?'rest':'alert')})
+  }
+  const cheek=spot('이마와 볼 쓰다듬기',50,46,55,()=>{})
+  cheek.onclick=e=>{if(!e.detail)relax()}
+  scene.onpointerdown=e=>{
+   const p=movePoint(e)
+   if(hand!==null||!inside(...p))return
+   scene.setPointerCapture(e.pointerId);hand=e.pointerId;prev=p;started=performance.now()
+   relax()
+  }
+  scene.onpointermove=e=>{
+   if(hand!==e.pointerId)return
+   const p=movePoint(e),len=Math.hypot(p[0]-prev[0],p[1]-prev[1])
+   prev=p
+   if(!inside(...p)||travel<0)return
+   travel+=Math.min(6,len)
+   if(travel<25||performance.now()-started<220)return
+   travel=-1;pose('rest')
+   if(!done('nuzzle'))friend('nuzzle',animalName(id)+'의 볼을 쓰다듬자 내 손에 살며시 기대 왔다.')
+   sparkle(73,50)
+   note.textContent=pet.trust>=4?'손을 떼려니까 코끝으로 살짝 붙들었어. 조금만 더 여기 있을게.':'눈을 감고 가만히 기대 오네. 여기가 좋은 모양이야.'
+  }
+  scene.onpointercancel=scene.onpointerup=e=>{
+   if(hand!==e.pointerId)return
+   hand=null
+   const turn=session,calm=travel<0
+   travel=0
+   later(calm?1800:720,()=>{if(session===turn)pose(resting?'rest':'alert')})
+  }
+ }
+ function stable(message,afterMeal=false){
   const groomed=done('groom'),fed=done('feed')
   const greet=['귀를 쫑긋 세웠어. 갈기에 붙은 잎부터 살살 털어 줄까?','날 알아보고 코를 내미네. 오늘도 갈기를 빗어 줄게.','멀리서도 내 걸음 소리를 알아듣는구나!','눈을 감아도 나인 줄 알지? 우리만의 인사를 해 볼까?']
-  reset(groomed?1:0,message||(groomed?'손바닥에 따뜻한 숨이 닿았어. 가만히 쓰다듬어 줄까?':greet[Math.floor(pet.trust/2)]))
-  const [x,y]=groomed?[57,76]:[70,63]
-  spot('코끝 쓰다듬기',x,y,26,()=>{
-   sparkle(x,y-15)
-   note.textContent=pet.trust>=4?'내 손을 따라 코끝을 비비네. 이제 우린 비밀도 나누는 사이야.':'손 냄새를 맡고는 푸르르 콧김을 내뿜었어!'
-  })
+  reset(groomed||afterMeal?1:0,message||(!done('nuzzle')?'이마에서 볼까지 천천히 쓰다듬어 보세요.':greet[Math.floor(pet.trust/2)]))
+  strokes(groomed||afterMeal)
   if(!groomed)action('갈기 빗기',brush)
   if(!fed&&l.bag.carrot)action('당근 주기',carrot)
   if(groomed||pet.trust>=2)action(done('hoof')?'다시 인사':'발굽 인사',hoof,done('hoof'))
@@ -185,32 +229,54 @@ function animalCare(id){
   scene.onpointermove=e=>{if(scene.hasPointerCapture(e.pointerId))sweep(e)}
   action('잠시 쉬기',()=>stable(),true)
  }
- function carry(item,goal,finish){
+ function carry(item,goal,finish,follow,release){
   let held=null
   item.onpointerdown=e=>{
    held=e.pointerId;item.setPointerCapture(held)
   }
-  item.onpointermove=e=>{if(held===e.pointerId)position(item,...movePoint(e))}
+  item.onpointermove=e=>{if(held===e.pointerId){position(item,...movePoint(e));follow?.(e)}}
+  function putBack(){held=null;position(item,17,82);release?.()}
   item.onpointerup=e=>{
    if(held!==e.pointerId)return
    held=null
    const [x,y]=movePoint(e)
-   if(Math.hypot(x-goal[0],y-goal[1])<18)finish()
-   else position(item,17,82)
+   if(Math.hypot(x-goal[0],y-goal[1])<(goal[2]||18))finish()
+   else putBack()
   }
-  item.onpointercancel=()=>{held=null;position(item,17,82)}
+  item.onpointercancel=putBack
  }
  function carrot(){
-  reset(0,'당근을 코끝까지 끌어다 주세요. 코끝을 톡 짚어도 돼요.')
-  const target=[70,64]
+  reset(0,'당근을 가까이 가져가 보세요. 코끝을 짚어도 돼요.')
+  const target=[68,67]
   function feed(){
    if(!live()||done('feed')||!l.bag.carrot)return
    l.bag.carrot--;l.friends[0]++
    friend('feed','내가 기른 당근을 '+animalName(id)+'에게 건넸다.')
-   chime(790);stable('아삭아삭! 손바닥까지 핥았어. 내일도 내 발소리를 기억할까?')
+   const finish=()=>stable('아삭아삭! 손바닥까지 핥았어. 내일도 내 발소리를 기억할까?',true)
+   if(reduced.matches)return finish()
+   bar.style.visibility='hidden'
+   note.textContent='가만, 당근 냄새를 맡고 있구나.'
+   pose('lower')
+   food.style.transition='left .32s ease-out,top .32s ease-out,rotate .32s'
+   food.style.rotate='-90deg';food.style.scale='.62';position(food,63,93)
+   later(340,()=>{food.remove();pose('bite');note.textContent='아삭, 아삭… 잘도 먹네!'})
+   later(930,()=>pose('chew'))
+   later(1570,()=>pose('rest'))
+   later(1840,finish)
   }
-  spot('코끝에 당근 건네기',...target,20,feed,-1,'petRing')
-  carry(spot('당근',17,82,24,()=>{note.textContent='반짝이는 코끝을 짚어 주세요.'},6),target,feed)
+  const muzzle=spot('코끝에 당근 건네기',...target,30,feed,-1,'petRing muzzle')
+  const food=spot('당근',17,82,24,()=>{note.textContent='코끝으로 당근을 가져가 볼까?'},6)
+  function track(e){
+   if(!food.hasPointerCapture(e.pointerId)||done('feed'))return
+   const [x,y]=movePoint(e)
+   const near=Math.hypot(x-61,y-75)<31
+   pose(near?'lower':'alert')
+   position(muzzle,...(near?[56,81]:target))
+   food.style.rotate=near?'-90deg':'0deg'
+   food.style.scale=near?'.62':'1'
+   if(near)position(food,63+(x-61)*.17,93)
+  }
+  carry(food,[61,75,23],feed,track,()=>{food.style.rotate='0deg';food.style.scale='1';pose('alert');position(muzzle,...target)})
   action('도로 넣기',()=>stable(),true)
  }
  function hoof(){
@@ -337,22 +403,30 @@ function animalCare(id){
   reset(2,message||(watered?'오늘은 푹 쉬렴. 내일 아침 둥지를 살펴봐야지.':fed?'물통을 그릇까지 끌어다 놓거나 그릇을 톡 짚어 주세요.':greet))
   const trail=l.grainTrail?.day===day?l.grainTrail:(l.grainTrail={day,points:[],seeds:[]})
   const bird=sprite(0,25);bird.className='henSprite';scene.append(bird)
-  const bowl=[82,74],perch=trail.points.at(-1)||[31,48]
+  const bowl=[82,74],perch=trail.perch||trail.points.at(-1)||[31,48]
+  if(trail.facing)bird.style.scale=trail.facing
   position(bird,...(watered?[63,66]:perch))
   if(pet.trust>=4){
    const chick=sprite(12,11);chick.className='petChick';position(chick,watered?46:17,watered?70:48);scene.append(chick)
   }
   let busy=false
-  function walk(to,finish){
+  function walk(to,finish,grain){
    busy=true
    const [x,y]=to,from=[parseFloat(bird.style.left),parseFloat(bird.style.top)]
-   bird.style.scale=x<from[0]?'-1 1':'1 1'
-   const ms=reduced.matches?0:Math.min(1050,240+Math.hypot(x-from[0],y-from[1])*11)
+   bird.style.scale=grain?grain.facing:'1 1'
+   const ms=reduced.matches?0:Math.min(820,120+Math.hypot(x-from[0],y-from[1])*11)
    bird.style.transitionDuration=ms+'ms'
    bird.getBoundingClientRect()
    position(bird,x,y)
-   for(let t=0;t<ms;t+=115)later(t,()=>bird.pose(Math.round(t/115)%2?0:1))
-   later(ms,()=>{bird.pose(2);chime(560);later(290,()=>{bird.pose(0);busy=false;finish()})})
+   for(let t=0;t<ms;t+=125)later(t,()=>bird.pose(Math.round(t/125)%2?0:1))
+   later(ms,()=>{
+    bird.pose(2)
+    if(!reduced.matches){
+     later(155,()=>{bird.pose(0);if(grain)grain.el.style.opacity='.45'})
+     later(275,()=>bird.pose(2))
+    }
+    later(reduced.matches?190:470,()=>{bird.pose(0);busy=false;finish()})
+   })
   }
   const dish=spot('물그릇',...bowl,22,()=>{
    if(!fed)note.textContent='먼저 마당에 모이를 세 번 뿌려 볼까?'
@@ -383,7 +457,10 @@ function animalCare(id){
     const k=targets.find(i=>!trail.seeds.includes(i)&&Math.hypot(x-patches[i][0],y-patches[i][1])<10)
     const grains=document.createElement('span')
     grains.className='crumbs';position(grains,x,y);scene.append(grains)
-    walk([x+(x<parseFloat(bird.style.left)?8:-8),y-6],()=>{
+    const left=x>86||x>14&&x<parseFloat(bird.style.left)
+    const landing=[x+(left?9:-9),y-9],facing=left?'-1 1':'1 1'
+    walk(landing,()=>{
+     trail.perch=landing;trail.facing=facing
      grains.remove()
      if(k!==undefined){
       trail.seeds.push(k);scene.querySelector('[data-seed="'+k+'"]')?.remove();sparkle(x,y-11)
@@ -394,7 +471,7 @@ function animalCare(id){
       if(watered)finishCare()
       else yard()
      }else note.textContent='모이 '+trail.points.length+' / 3　·　금빛 이삭 '+trail.seeds.length+' / 3'
-    })
+    },{el:grains,facing})
    }
    for(const k of targets)if(!trail.seeds.includes(k)){
     const [x,y]=patches[k]
