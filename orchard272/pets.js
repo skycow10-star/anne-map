@@ -13,6 +13,12 @@ function animalRank(id){
 function petMemory(id){
  return id==='mare'?'주머니는 비어 있었는데 먼저 울타리까지 달려와 주었다. 당근이 아니라 나를 기다렸던 거야!':'작은 발자국을 세어 보았다. 내 발자국 둘 옆에 콕콕 찍힌 커다란 별 둘, 그리고 아주 조그만 별 여섯.'
 }
+function finishMareWish(){
+ const wish=thread('feed')
+ if(!wish||life().day<=wish.day)return false
+ grantWish('feed')
+ return true
+}
 function coopPage(){animalCare('hen')}
 const animalCuts=[
  [38,22,335,362],[433,34,349,349],[848,48,365,339],
@@ -179,13 +185,13 @@ function animalCare(id){
    }
    if(phase===1&&duration>=1320){
     phase=2;pose('blink')
-    note.textContent='눈을 감았네. 빗질이 마음에 드나 봐.'
+    note.textContent='눈을 감았네. 손길이 마음에 드나 봐.'
    }
    if(phase===2&&duration>=2400){
     phase=3;pose('rest');scene.classList.add('atEase')
     friend('nuzzle',animalName(id)+'의 볼을 쓰다듬자 내 손에 살며시 기대 왔다.')
     sparkle(78,42)
-    note.textContent=pet.trust>=4?'손을 떼려니까 코끝으로 살짝 붙들었어. 조금만 더 여기 있을게.':'고개를 내리고 가만히 기대 오네. 여기가 좋은 모양이야.'
+    note.textContent=finishMareWish()?'날 기억했구나! 내 손에 코끝을 가만히 대 주었어.':pet.trust>=4?'손을 떼려니까 코끝으로 살짝 붙들었어. 조금만 더 여기 있을게.':'고개를 내리고 가만히 기대 오네. 여기가 좋은 모양이야.'
     exit.textContent='다 쓰다듬었어'
     meter.classList.add('calm')
    }
@@ -234,54 +240,18 @@ function animalCare(id){
   else scene.focus({preventScroll:true})
  }
  function stable(message,afterMeal=false){
-  const groomed=done('groom'),fed=done('feed')
-  const greet=['귀를 쫑긋 세웠어. 갈기에 붙은 잎부터 살살 털어 줄까?','날 알아보고 코를 내미네. 오늘도 갈기를 빗어 줄게.','멀리서도 내 걸음 소리를 알아듣는구나!','눈을 감아도 나인 줄 알지? 우리만의 인사를 해 볼까?']
-  reset(groomed||afterMeal?1:0,message||(!done('nuzzle')?'이마에서 볼까지 천천히 쓰다듬어 보세요.':greet[Math.floor(pet.trust/2)]))
+  const fed=done('feed')
+  const greet=['귀를 쫑긋 세웠어. 내 손바닥이 간지러워.','날 알아보고 코를 내미네. 오늘도 반가워!','멀리서도 내 걸음 소리를 알아듣는구나!','눈을 감아도 나인 줄 알지? 우리만의 인사를 해 볼까?']
+  reset(afterMeal?1:0,message||(!done('nuzzle')?'이마에서 볼까지 천천히 쓰다듬어 보세요.':greet[Math.floor(pet.trust/2)]))
   scene.onpointerdown=e=>{
    const [x,y]=movePoint(e)
    if(e.isPrimary&&e.button===0&&((x-48)**2+(y-46)**2<35**2||x<43&&y>35))strokes(e)
   }
   action('쓰다듬기',()=>strokes())
-  if(!groomed)action('갈기 빗기',brush)
   if(!fed&&l.bag.carrot)action('당근 주기',carrot)
-  if(groomed||pet.trust>=2)action(done('hoof')?'다시 인사':'발굽 인사',hoof,done('hoof'))
+  action(done('hoof')?'다시 인사':'발굽 인사',hoof,done('hoof'))
   if(!fed&&!l.bag.carrot)action('텃밭 가기',()=>{playBox.close();goField(4)},true)
   action('닭장으로',switchAnimal,true).classList.add('otherPet')
-  if(groomed)sparkle(79,41)
- }
- function brush(){
-  reset(0,'갈기를 따라 빗을 움직여요. 잎을 하나씩 눌러도 좋아요.')
-  const tool=sprite(7,22);tool.className='petTool';position(tool,19,86);scene.append(tool)
-  const leaves=[]
-  function clearLeaf(leaf){
-   if(!leaf.isConnected)return
-   leaf.remove();chime(440+leaves.filter(n=>!n.isConnected).length*58)
-   if(leaves.every(n=>!n.isConnected)){
-    const wish=thread('feed')&&day>thread('feed').day
-    friend('groom',animalName(id)+'의 헝클어진 갈기를 곱게 빗었다.')
-    if(wish)grantWish('feed')
-    stable(wish?'어제 당근을 준 날 기억했구나! 내 작은 소망이 이루어졌어.':'눈을 감고 목을 기댔어. 이젠 내 빗질을 좋아하나 봐.')
-   }
-  }
-  const points=[[35,21],[22,34],[15,49],[11,65],[14,80]]
-  points.forEach(([x,y],i)=>{
-   const leaf=spot('갈기의 잎 '+(i+1),x+3*Math.sin(day+i),y,14,clearLeaf,8,'maneLeaf')
-   leaf.firstChild.style.rotate=(day*47+i*80)+'deg'
-   leaves.push(leaf)
-  })
-  let last=null
-  function sweep(e){
-   const [x,y]=movePoint(e),[a,b]=last||[x,y],dx=x-a,dy=y-b
-   last=[x,y];position(tool,x,y)
-   for(const leaf of leaves){
-    const u=parseFloat(leaf.style.left)-a,v=parseFloat(leaf.style.top)-b
-    const t=Math.max(0,Math.min(1,(u*dx+v*dy)/(dx*dx+dy*dy||1)))
-    if(Math.hypot(u-t*dx,v-t*dy)<11)clearLeaf(leaf)
-   }
-  }
-  scene.onpointerdown=e=>{last=null;scene.setPointerCapture(e.pointerId);sweep(e)}
-  scene.onpointermove=e=>{if(scene.hasPointerCapture(e.pointerId))sweep(e)}
-  action('잠시 쉬기',()=>stable(),true)
  }
  function carry(item,goal,finish,follow,release){
   let held=null

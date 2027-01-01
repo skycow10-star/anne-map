@@ -181,7 +181,7 @@ body:has(#talk:not([hidden])) #hud,body.inFilm #actions{display:none}
 #stick.running{border-color:#ffe197;box-shadow:0 0 0 5px #fdc65566;background:#1d5649ab}
 #stick.running #nub{background:#ffd375}
 #stick.running:before{content:'달리기';clip-path:none;inset:-32px auto auto 50%;transform:translateX(-50%);white-space:nowrap;color:#fff6d1;background:#214639ed;border-radius:8px;padding:2px 10px;font-size:13px}
-</style><link rel="stylesheet" href="garden.css"><link rel="stylesheet" href="spring.css"><link rel="stylesheet" href="pages.css"><link rel="stylesheet" href="cook.css">
+</style><link rel="stylesheet" href="garden.css?v=272c"><link rel="stylesheet" href="spring.css"><link rel="stylesheet" href="pages.css"><link rel="stylesheet" href="cook.css">
 <canvas id="scene" aria-label="앤의 여행길"></canvas>
 <button id="hud" title="목적지 안내"><span class="badge">❀</span><div><span id="clockFace"><i id="timeIcon"></i><span id="timeName"></span><span id="timeLeft" hidden></span></span><b id="place"></b><span id="goal"></span></div></button>
 <div id="actions"><button id="wishes" hidden>소망</button><button id="music" aria-label="배경 음악" aria-pressed="false">♪</button><button id="map">지도</button></div>
@@ -222,7 +222,7 @@ body:has(#talk:not([hidden])) #hud,body.inFilm #actions{display:none}
 <img hidden class="atlas" id="indoorAnne" src="indoor-anne.png">
 <img hidden class="atlas" id="morningAnne" src="morning-anne.png">
 <img hidden class="atlas" id="cove" src="cove.png"><img hidden class="atlas" id="guests" src="guests.png">
-<img hidden class="atlas" id="kitchen" src="kitchen.png"><img hidden class="atlas" id="interiors" src="interiors.png"><script src="art.js"></script><script src="actors.js"></script><script src="home.js"></script><script src="bloom.js"></script><script src="coast.js"></script><script src="story.js"></script><script src="farm.js"></script><script src="cinema.js"></script><script src="stride.js"></script><script src="motion.js"></script><button id="wander">둘러보기</button><dialog id="play"></dialog><script src="spring.js"></script><aside id="tools" hidden></aside><script src="garden.js"></script><script src="day.js"></script><div id="musing" hidden role="status"></div><script src="wishes.js"></script><script src="episodes.js"></script><script src="wishing-tree.js"></script><script src="arrival.js"></script><img hidden id="pippin" src="pippin.png"><img hidden id="wonderArt" src="daydreams.png"><img hidden id="past" src="memory-anne.png"><script src="tide.js"></script><img hidden id="homestead" src="homestead.png"><script src="living.js"></script><img hidden id="delights" src="delights.png"><img hidden id="supper" src="supper.png"><script>'use strict'
+<img hidden class="atlas" id="kitchen" src="kitchen.png"><img hidden class="atlas" id="interiors" src="interiors.png"><script src="art.js"></script><script src="actors.js"></script><script src="home.js"></script><script src="bloom.js"></script><script src="coast.js"></script><script src="story.js"></script><script src="farm.js"></script><script src="cinema.js"></script><script src="stride.js"></script><script src="motion.js"></script><button id="wander">둘러보기</button><dialog id="play"></dialog><script src="spring.js?v=272c"></script><aside id="tools" hidden></aside><script src="garden.js"></script><script src="day.js"></script><div id="musing" hidden role="status"></div><script src="wishes.js?v=272c"></script><script src="episodes.js?v=272c"></script><script src="wishing-tree.js"></script><script src="arrival.js"></script><img hidden id="pippin" src="pippin.png"><img hidden id="wonderArt" src="daydreams.png"><img hidden id="past" src="memory-anne.png"><script src="tide.js"></script><img hidden id="homestead" src="homestead.png"><script src="living.js"></script><img hidden id="delights" src="delights.png"><img hidden id="supper" src="supper.png"><script>'use strict'
 function cookStyle(id){
  return ({berry:'골라서 담기',potato:'손질해 굽기',pumpkin:'썰고 젓기',carrot:'썰고 젓기'})[id]||'모양 찍어 굽기'
 }
@@ -597,7 +597,7 @@ function cook([id,name,usual,story,reply]){
  if(!get('supper').naturalWidth)get('supper').addEventListener('load',()=>{if(live())paint()},{once:true})
  cv.focus({preventScroll:true})
 }
-</script><link rel="stylesheet" href="bee.css"><img hidden id="pollenArt" src="pollen.png"><script src="bee.js"></script><link rel="stylesheet" href="pets.css?v=272b"><img hidden id="stableArt" src="stable.png"><img hidden id="plumeArt" src="plume.png"><img hidden id="flockArt" src="flock.png"><script src="pets.js?v=272b"></script><link rel="stylesheet" href="letter.css"><script src="memories.js"></script><script src="pasture.js"></script><script>'use strict'
+</script><link rel="stylesheet" href="bee.css"><img hidden id="pollenArt" src="pollen.png"><script src="bee.js"></script><link rel="stylesheet" href="pets.css?v=272c"><img hidden id="stableArt" src="stable.png"><img hidden id="plumeArt" src="plume.png"><img hidden id="flockArt" src="flock.png"><script src="pets.js?v=272c"></script><link rel="stylesheet" href="letter.css"><script src="memories.js?v=272c"></script><script src="pasture.js?v=272c"></script><script>'use strict'
 buildWorld()
 const storyKey='orchard.episodes.231',fresh=()=>({intro:0,thoughts:{},x:302,y:638,stage:0,home:0,room:0,keeps:[],seen:[],face:0,music:false})
 let s=fresh()

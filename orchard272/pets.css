@@ -24,9 +24,8 @@
 #play.byre .petSpot:focus-visible{outline:2px dashed ivory}
 .petScene canvas,.petScene i,.petScene span{pointer-events:none}
 .petScene canvas{display:block;image-rendering:auto;filter:drop-shadow(0 4px 2px #49291069)}
-.petTool,.henSprite,.petJoy,.crumbs,.eggFound{position:absolute;translate:-50% -50%;z-index:3}
+.henSprite,.petJoy,.crumbs,.eggFound{position:absolute;translate:-50% -50%;z-index:3}
 .henSprite{transition-property:left,top;transition-timing-function:ease-in-out}
-.petTool{rotate:-32deg}
 .petScene.closePet{cursor:none;outline:none}
 .closePet .marePose{transform:scale(1.48);transform-origin:49% 52%}
 .closePet .marePose[data-pose="rest"]{transform-origin:49% 69%}

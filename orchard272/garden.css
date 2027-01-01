@@ -120,8 +120,6 @@
 #play.sheet.illustrated p{margin:0 auto 6px}
 .gameArt{position:relative;isolation:isolate;touch-action:none;width:min(100%,60dvh);margin:auto;cursor:pointer}
 #play.sheet .gameArt button{position:absolute;z-index:2;transform:translate(-50%,-50%);margin:0;min-width:0;min-height:0;width:16%;height:16%;font:22px Georgia;padding:0;display:grid;place-items:center;border-radius:50%;background:#4b3242bb;color:#fff2be;border:1px solid #fff6dc}
-#play.sheet .gameArt .straw{background:none;border:0;filter:drop-shadow(0 1px 2px #431607)}
-.straw:before{content:'';width:70%;height:8%;background:#fff1a9;transform:rotate(33deg);box-shadow:3px 5px #eec373,-2px -4px #ffc766;border-radius:60%}
 #play.sheet .gameArt button.lit,#play.sheet .gameArt .hit{color:#843822;background:#ffec94;box-shadow:0 0 18px 6px #fffab4}
 #play.sheet .gameArt button.done{background:#963830;color:white}
 .strand{position:absolute;z-index:1;height:4px;transform-origin:left center;pointer-events:none}
@@ -155,8 +153,6 @@
 #play.sheet.wishbook #springOpts button:nth-child(-n+6):focus:not(:focus-visible){outline:0}
 #play.sheet.wishbook h2{color:#64402c}
 #play.sheet.wishbook #springOpts button:nth-child(-n+6){line-height:1.5}
-#play.sheet .gameArt .straw:before{width:60%;height:5%;box-shadow:2px 3px #eec373,-2px -3px #ffc766;transform:rotate(-32deg)}
-#play.sheet .gameArt .straw:nth-child(even):before{transform:rotate(36deg)}
 
 /* The dialog remains modal for keyboard focus, but the backdrop is the whole orchard. */
 #play.sheet.tree:where(.wishbook,.wishdetail,.illustrated){

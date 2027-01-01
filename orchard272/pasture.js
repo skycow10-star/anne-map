@@ -87,6 +87,7 @@ function tickPasture(dt,step){
    a.contact=2.1;a.heart=1.45
    turnTo(a.x<s.x?3:1)
    if(s.effects)chime(horse?470:770)
+   if(horse&&finishMareWish())toast('날 기억했구나! · 주머니 속 당근')
    if(!l.pats?.[a.id]){
     l.pats??={}
     l.pats[a.id]=l.day

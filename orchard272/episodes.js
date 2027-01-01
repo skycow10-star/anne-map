@@ -9,13 +9,13 @@ function beginThread(id,guest){
 }
 function shortHint(id){
  const p=thread(id)
- return {give:p.water?'마릴라에게 돌아가기':'꽃병에 담을 물',feed:p.day===life().day?'내일 다시 만나기':'갈기 빗겨 주기',pebble:'물수제비 뜨기',garland:'리본 매듭짓기',meal:'한 사람의 몫',stars:'별 잇기'}[id]
+ return {give:p.water?'마릴라에게 돌아가기':'꽃병에 담을 물',feed:p.day===life().day?'내일 다시 만나기':'말 쓰다듬기',pebble:'물수제비 뜨기',garland:'리본 매듭짓기',meal:'한 사람의 몫',stars:'별 잇기'}[id]
 }
 function nextHint(id){
  const p=thread(id),l=life()
  return {
  give:p.water?'물이 찰랑찰랑해. 마릴라 아주머니와 꽃병 놓을 자리를 골라야지.':'꽃이 목마르기 전에 우물에서 맑은 물을 길어 오자.',
- feed:p.day===l.day?'내일 빈손으로 와도 날 알아볼까? 하룻밤 자고 다시 헛간에 가 봐야지.':'내 발소리만 듣고 귀를 움직였어! 갈기에 붙은 지푸라기를 털어 줄까?',
+ feed:p.day===l.day?'내일 빈손으로 와도 날 알아볼까? 하룻밤 자고 다시 헛간에 가 봐야지.':'내 발소리만 듣고 귀를 움직였어! 살며시 쓰다듬어 줄까?',
  pebble:'시냇가에서 동그라미가 포개지는 순간 돌을 던져 보자. 세 번쯤 통통 뛰면 좋겠어.',
  garland:'바람이 꽤 부네. 갈림길에서 빨간 리본이 풀리지 않게 엮어야겠어.',
  meal:l.bag.blossom?'사과꽃을 들고 '+(p.guest?'마릴라 아주머니':'매슈 아저씨')+'를 식탁으로 모셔 와야지.':'한 자리 더 차릴까? 과수원에서 사과꽃을 따서 초대장 대신 드려야지.',
@@ -90,7 +90,7 @@ function artPage(i){
 }
 function illustratedGame(id){
  const i=keepsakes.findIndex(v=>v[0]===id)
- const instructions={feed:'갈기에 붙은 지푸라기를 손끝으로 쓸어 주세요.',pebble:'작아지는 물결이 금빛 원에 닿을 때 물을 톡 눌러요.',garland:'리본을 따라 왼쪽에서 오른쪽으로 매듭을 이어요.',stars:'별빛이 지나가는 순서를 기억하고 그대로 짚어 보세요.'}
+ const instructions={pebble:'작아지는 물결이 금빛 원에 닿을 때 물을 톡 눌러요.',garland:'리본을 따라 왼쪽에서 오른쪽으로 매듭을 이어요.',stars:'별빛이 지나가는 순서를 기억하고 그대로 짚어 보세요.'}
  springPanel(wishById[id][1],instructions[id],[])
  playBox.classList.add('illustrated')
  const art=artPage(i),note=document.createElement('div')
@@ -109,25 +109,7 @@ function illustratedGame(id){
   const btn=document.createElement('button');btn.className=cls;btn.style.left=x+'%';btn.style.top=y+'%';btn.textContent=label
   art.append(btn);return btn
  }
- if(id==='feed'){
-  let left=5
-  note.textContent='가볍게 문지르거나 지푸라기를 톡 눌러요.'
-  const sweep=b=>{
-   if(!b||!b.isConnected||!current())return
-   b.remove();left--;chime(430+(5-left)*55)
-   note.textContent=left>2?'가만히 귀를 기울이네.':'눈을 스르르 감을 것 같아.'
-   if(!left)finish()
-  }
-  for(const [x,y] of [[16,53],[20,35],[31,22],[47,21],[59,32]]){
-   const b=dot(x,y,'','straw');b.setAttribute('aria-label','지푸라기 털기');b.onclick=()=>sweep(b)
-  }
-  const brush=e=>{
-   if(!e.buttons&&e.type!=='pointerdown')return
-   const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('.straw')
-   if(b&&art.contains(b))sweep(b)
-  }
-  art.onpointerdown=brush;art.onpointermove=brush
- }else if(id==='pebble'){
+ if(id==='pebble'){
   let count=0,start=performance.now(),miss=0
   const ring=dot(30,76,'','ripple');ring.setAttribute('aria-label','돌 던지기')
   const scale=()=>reduced.matches?1:1.4+.85*Math.cos((performance.now()-start)/420)

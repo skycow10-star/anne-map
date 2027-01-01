@@ -51,7 +51,7 @@ function noteAction(id){
  if(id==='give'&&s.wishes?.memories?.give&&heard['1:vase'])familyFact(1,'freshFlowers')
  if(id==='nuzzle'&&!heard['0:emptyHand']&&heard['0:feed']<l.day&&!l.done.includes('feed')){
   familyFact(0,'emptyHand')
- }else if(['feed','nuzzle','groom','bee','chicks'].includes(id))familyFact(0,id)
+ }else if(['feed','nuzzle','bee','chicks'].includes(id))familyFact(0,id)
  if(id==='bee'&&heard['0:bee']&&rainToday())familyFact(0,'rainBee')
  if(id.startsWith('pickApple')){
   const facts=l.familyFacts?.[0]
@@ -70,7 +70,7 @@ function restoreFacts(l){
  // Recover dated actions in 2.6.5 saves, never infer a guest from affinity.
  if(!l.familyFacts){
   l.familyFacts=[{},{}]
-  for(const key of ['egg','feed','groom','nuzzle','bee','chicks']){
+  for(const key of ['egg','feed','nuzzle','bee','chicks']){
    if(l.shared?.[key])l.familyFacts[Number(key==='egg')][key]={day:l.shared[key]}
   }
   if(l.served){
@@ -121,7 +121,6 @@ function familyTopic(i){
    crop:['네가 거둔 건 따로 담아 뒀다. 직접 기른 건 맛이 각별하거든.','씨앗일 때부터 알던 걸 먹는 건 참 이상한 기분이에요.'],
    feed:[later?'빈손으로 갔더니 암말이 내 주머니를 한참 뒤지더구나.':'당근을 다 먹고도 네가 간 쪽만 바라보더라.','다음엔 당근 없이도 저를 반겨 줄까요?'],
    nuzzle:['네가 쓰다듬어 주고 나니 암말이 내 손에도 이마를 가만히 대더구나.','아저씨한테도 한 번 더 해 달라는 뜻이에요.'],
-   groom:['갈기가 참 곱게 빗어졌더구나. 내 수염도 좀 빗어야겠어.','가르마는 제가 타 드릴까요, 아저씨?'],
    bee:['네가 벌을 따라가던 걸 봤단다. 어느 나무부터 사과가 열릴까?','전 꽃마다 귀를 대 보고 싶어요. 안에서 사과가 자라는 소리가 날까 봐요.'],
    chicks:['병아리들을 한 마리도 빠뜨리지 않고 잘 데려왔더구나.','솜뭉치 셋이 이리저리 굴러다녀서 몇 번이나 다시 세었는지 몰라요!']
   }[key]
