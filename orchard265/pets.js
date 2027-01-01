@@ -84,6 +84,10 @@ function animalCare(id){
  }
  function reset(tile,text){
   revision++
+  bar.style.minHeight=''
+  scene.classList.remove('closePet','atEase')
+  scene.removeAttribute('tabindex');scene.removeAttribute('aria-label')
+  scene.onpointerleave=scene.onlostpointercapture=scene.onkeydown=null
   scene.replaceChildren();bar.replaceChildren();scene.onpointerdown=scene.onpointermove=scene.onpointerup=scene.onpointercancel=null
   scene.dataset.tile=tile
   bar.style.visibility=''
@@ -146,48 +150,102 @@ function animalCare(id){
   if(!reduced.matches)panel.animate([{opacity:0},{opacity:1}],{duration:140})
   if(old)later(145,()=>old.remove())
  }
- function strokes(resting){
-  let hand=null,prev,travel=0,started=0,session=0
-  const inside=(x,y)=>((x-50)/29)**2+((y-45)/36)**2<1||((x-22)/18)**2+((y-58)/28)**2<1
-  function relax(){
-   const turn=++session
-   pose(resting?'lower':'blink')
-   note.textContent='손바닥에 따뜻한 숨이 닿았어. 천천히 쓸어 볼까?'
-   later(950,()=>{if(session===turn&&hand===null)pose(resting?'rest':'alert')})
+ function strokes(initial){
+  const height=bar.offsetHeight
+  reset(0,'볼이나 목을 누른 채 천천히 쓸어 주세요.')
+  bar.style.minHeight=height+'px'
+  scene.classList.add('closePet')
+  const hair=sprite(7,20),meter=document.createElement('div')
+  hair.className='handBrush'
+  meter.className='calmMeter'
+  meter.setAttribute('role','progressbar')
+  meter.setAttribute('aria-label','쓰다듬기')
+  meter.setAttribute('aria-valuenow','0')
+  scene.append(hair,meter)
+  position(hair,36,66)
+  pose('alert')
+  const exit=action('돌아가기',()=>stable(undefined,phase===3),true)
+  let pointer=null,prev,stamp=0,duration=0,phase=0
+  // Count only movement on the animal. Very slow strokes still count, pauses don't.
+  function rub(x,y,ms,travel){
+   if(phase===3||!live()||x<0||x>100||y<0||y>100)return
+   const cheek=((x-47)/41)**2+((y-45)/58)**2<1
+   const neck=x<49&&y>34
+   if(!cheek&&!neck)return
+   duration+=Math.min(ms,85,travel*48)
+   const pct=Math.min(100,Math.floor(duration/24))
+   meter.style.setProperty('--calm',pct+'%')
+   meter.setAttribute('aria-valuenow',pct)
+   if(phase===0&&duration>=520){
+    phase=1;pose('blink')
+    note.textContent='눈을 깜빡이네. 이대로 조금만 더…'
+    later(290,()=>{if(phase===1)pose('alert')})
+   }
+   if(phase===1&&duration>=1320){
+    phase=2;pose('blink')
+    note.textContent='눈을 감았네. 빗질이 마음에 드나 봐.'
+   }
+   if(phase===2&&duration>=2400){
+    phase=3;pose('rest');scene.classList.add('atEase')
+    friend('nuzzle',animalName(id)+'의 볼을 쓰다듬자 내 손에 살며시 기대 왔다.')
+    sparkle(78,42)
+    note.textContent=pet.trust>=4?'손을 떼려니까 코끝으로 살짝 붙들었어. 조금만 더 여기 있을게.':'고개를 내리고 가만히 기대 오네. 여기가 좋은 모양이야.'
+    exit.textContent='다 쓰다듬었어'
+    meter.classList.add('calm')
+   }
   }
-  const cheek=spot('이마와 볼 쓰다듬기',50,46,55,()=>{})
-  cheek.onclick=e=>{if(!e.detail)relax()}
+  function aim(e){
+   const [x,y]=movePoint(e)
+   const mobile=e.pointerType==='touch'
+   position(hair,x,y-(mobile?8:3))
+   hair.hidden=false
+   return [x,y]
+  }
   scene.onpointerdown=e=>{
-   const p=movePoint(e)
-   if(hand!==null||!inside(...p))return
-   scene.setPointerCapture(e.pointerId);hand=e.pointerId;prev=p;started=performance.now()
-   relax()
+   if(phase===3||pointer!==null||!e.isPrimary||e.button!==0)return
+   pointer=e.pointerId
+   scene.setPointerCapture(pointer)
+   prev=aim(e);stamp=performance.now()
   }
   scene.onpointermove=e=>{
-   if(hand!==e.pointerId)return
-   const p=movePoint(e),len=Math.hypot(p[0]-prev[0],p[1]-prev[1])
-   prev=p
-   if(!inside(...p)||travel<0)return
-   travel+=Math.min(6,len)
-   if(travel<25||performance.now()-started<220)return
-   travel=-1;pose('rest')
-   if(!done('nuzzle'))friend('nuzzle',animalName(id)+'의 볼을 쓰다듬자 내 손에 살며시 기대 왔다.')
-   sparkle(73,50)
-   note.textContent=pet.trust>=4?'손을 떼려니까 코끝으로 살짝 붙들었어. 조금만 더 여기 있을게.':'눈을 감고 가만히 기대 오네. 여기가 좋은 모양이야.'
+   if(!e.isPrimary)return
+   const [x,y]=aim(e)
+   if(pointer!==e.pointerId)return
+   const now=performance.now(),travel=Math.hypot(x-prev[0],y-prev[1])
+   if(travel>.25)hair.style.rotate=x<prev[0]?'-23deg':'-8deg'
+   rub(x,y,now-stamp,travel)
+   stamp=now;prev=[x,y]
   }
-  scene.onpointercancel=scene.onpointerup=e=>{
-   if(hand!==e.pointerId)return
-   hand=null
-   const turn=session,calm=travel<0
-   travel=0
-   later(calm?1800:720,()=>{if(session===turn)pose(resting?'rest':'alert')})
+  scene.onpointerup=scene.onpointercancel=scene.onlostpointercapture=e=>{
+   if(pointer===e.pointerId){
+    pointer=null
+    if(e.pointerType==='touch')hair.hidden=true
+   }
   }
+  scene.onpointerleave=()=>{if(pointer===null)hair.hidden=true}
+  scene.tabIndex=0
+  scene.setAttribute('aria-label','볼 쓰다듬기. 방향키로도 빗을 움직일 수 있어요.')
+  scene.onkeydown=e=>{
+   if(!e.key.startsWith('Arrow'))return
+   e.preventDefault()
+   const move=(v,step)=>Math.max(13,Math.min(80,v+step))
+   const a=parseFloat(hair.style.left),b=parseFloat(hair.style.top)
+   const x=move(a,e.key==='ArrowLeft'?-4:e.key==='ArrowRight'?4:0)
+   const y=move(b,e.key==='ArrowUp'?-4:e.key==='ArrowDown'?4:0)
+   hair.hidden=false;position(hair,x,y);rub(x,y,80,Math.hypot(x-a,y-b))
+  }
+  if(initial)scene.onpointerdown(initial)
+  else scene.focus({preventScroll:true})
  }
  function stable(message,afterMeal=false){
   const groomed=done('groom'),fed=done('feed')
   const greet=['귀를 쫑긋 세웠어. 갈기에 붙은 잎부터 살살 털어 줄까?','날 알아보고 코를 내미네. 오늘도 갈기를 빗어 줄게.','멀리서도 내 걸음 소리를 알아듣는구나!','눈을 감아도 나인 줄 알지? 우리만의 인사를 해 볼까?']
   reset(groomed||afterMeal?1:0,message||(!done('nuzzle')?'이마에서 볼까지 천천히 쓰다듬어 보세요.':greet[Math.floor(pet.trust/2)]))
-  strokes(groomed||afterMeal)
+  scene.onpointerdown=e=>{
+   const [x,y]=movePoint(e)
+   if(e.isPrimary&&e.button===0&&((x-48)**2+(y-46)**2<35**2||x<43&&y>35))strokes(e)
+  }
+  action('쓰다듬기',()=>strokes())
   if(!groomed)action('갈기 빗기',brush)
   if(!fed&&l.bag.carrot)action('당근 주기',carrot)
   if(groomed||pet.trust>=2)action(done('hoof')?'다시 인사':'발굽 인사',hoof,done('hoof'))
@@ -376,30 +434,106 @@ function animalCare(id){
     if(open)return
     if(i!==target){b.disabled=true;b.style.opacity=.25;note.textContent='폭신한 지푸라기만 있네. 다른 둥지를 살펴볼까?';return}
     open=true;scene.querySelectorAll('.eggNest').forEach(el=>el.remove())
-    const count=l.nestEggs||1
-    for(let j=0;j<Math.min(3,count);j++){
-     const egg=sprite(5,18);egg.className='eggFound'
-     position(egg,x+9*(j-(Math.min(3,count)-1)/2),y-(j%2)*4)
-     scene.append(egg)
-    }
-    note.textContent='따뜻한 달걀이 '+count+'개! 앞치마에 조심조심 담아 가자.'
-    chime(850);bar.replaceChildren()
-    action('달걀 담기',()=>{
-     if(!l.eggReady)return
-     for(let j=0;j<count;j++)pack('egg')
-     l.eggReady=false;l.nestEggs=0
-     record('egg','짚 사이에서 따뜻한 달걀 '+count+'개를 찾았다.')
-     update();yard('달걀을 담았어. 오늘도 모이를 따라올까?')
-    })
+    gather(x,y)
    },-1,'eggNest')
    place.append(sprite(9,37))
    if(target===i)place.append(sprite(9,37))
   })
  }
+ function gather(x,y){
+  const count=l.nestEggs||1,bx=50,by=y>50?27:78
+  let selected=null,held=null,origin,drag=false,placed=0
+  chime(850)
+  note.textContent='따뜻한 달걀이 '+count+'개! 바구니로 끌거나 달걀과 바구니를 차례로 짚어요.'
+  const basket=spot('달걀 바구니',bx,by,43,()=>{
+   if(selected)drop()
+   else if(l.eggReady)note.textContent='먼저 짚 위에 놓인 달걀을 골라 볼까?'
+  },-1,'eggBasket')
+  basket.innerHTML=`<svg viewBox="0 0 160 120" aria-hidden="true">
+   <defs>
+    <linearGradient id="rimShade"><stop stop-color="#3b1604" stop-opacity=".7"/><stop offset=".42" stop-color="#ffdf8e" stop-opacity=".22"/><stop offset=".75" stop-color="#b15d15" stop-opacity=".15"/><stop offset="1" stop-color="#3c1304" stop-opacity=".75"/></linearGradient>
+    <pattern id="eggBasketLinen" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#ffedbf"/><path stroke="#d05736" stroke-width="5" opacity=".37" d="M0 4h12M4 0v12"/></pattern>
+    <pattern id="wicker" width="22" height="14" patternUnits="userSpaceOnUse">
+     <rect width="22" height="14" fill="#8c441e"/>
+     <path stroke="#db8c3d" stroke-width="6" d="M1 3h20M-10 10h20m2 0h20"/>
+     <path stroke="#ffcc74" stroke-width="2" d="M2 2h17M0 9h8m6 0h8"/>
+    </pattern>
+   </defs>
+   <g stroke="#713719" stroke-width="3">
+    <path fill="none" stroke-width="12" d="M23 66C30 -9 130 -9 137 66"/>
+    <path fill="none" stroke="#e9a24f" stroke-width="7" d="M23 65C30 -10 130 -10 137 65"/>
+    <path fill="url(#wicker)" d="M9 57Q14 99 35 110Q80 122 125 110Q146 99 151 57Z"/>
+    <path fill="url(#rimShade)" stroke="none" d="M9 57Q14 99 35 110Q80 122 125 110Q146 99 151 57Z"/>
+    <ellipse cx="80" cy="57" rx="71" ry="21" fill="#81421d"/>
+    <path fill="url(#eggBasketLinen)" d="M11 57Q31 40 51 49Q83 38 106 48Q134 42 149 57Q85 98 11 57Z"/>
+    <path d="M9 57Q80 95 151 57" stroke="#ffc56a" stroke-width="6" fill="none"/>
+    <path fill="#b84831" d="M55 74Q35 53 34 82L54 80L72 92Q87 65 55 74Z"/>
+    <circle cx="55" cy="77" r="6" fill="#e97142"/>
+   </g></svg>`
+  function release(){
+   held=null
+   if(selected){position(selected,...origin);selected.classList.remove('lifted')}
+   selected=null;basket.classList.remove('waiting')
+  }
+  function pick(egg){
+   if(held!==null)return
+   release();selected=egg;origin=[parseFloat(egg.style.left),parseFloat(egg.style.top)]
+   egg.classList.add('lifted');basket.classList.add('waiting')
+   note.textContent='살며시, 천 위에 내려놓자.'
+  }
+  function drop(){
+   if(!selected||!l.eggReady)return
+   const egg=selected
+   release();egg.remove()
+   const tucked=sprite(5,25)
+   position(tucked,50+(placed%3-(Math.min(count,3)-1)/2)*22,46)
+   tucked.style.rotate=(placed%3-1)*10+'deg'
+   if(placed>=3)basket.querySelector("canvas").remove()
+   basket.append(tucked);placed++;chime(600+placed%4*85)
+   pack('egg');l.nestEggs=count-placed;l.eggReady=l.nestEggs>0
+   if(l.eggReady){
+    note.textContent='하나씩 폭신하게. 이제 '+l.nestEggs+'개 남았어.'
+    if(!scene.querySelector('.eggFound'))fill()
+   }else{
+    record('egg','바구니에 따뜻한 달걀 '+count+'개를 담았다.')
+    note.textContent='다 담았다! 품에 꼭 안고 가야지.'
+    sparkle(bx,by-14)
+    later(850,()=>yard('달걀을 담았어. 오늘도 모이를 따라올까?'))
+   }
+   save();update()
+  }
+  function fill(){
+   const n=Math.min(3,count-placed)
+   for(let i=0;i<n;i++){
+    const egg=spot('달걀 '+(placed+i+1),x+15*(i-(n-1)/2),y-(i%2)*5,15,()=>{},5,'eggFound')
+    egg.onclick=e=>{if(e.detail===0&&egg.isConnected&&live())pick(egg)}
+    egg.onpointerdown=e=>{
+     if(held!==null||e.button!==0)return
+     pick(egg);held=e.pointerId;drag=false;egg.setPointerCapture(held)
+    }
+    egg.onpointermove=e=>{
+     if(e.pointerId!==held)return
+     const [a,b]=movePoint(e)
+     if(Math.hypot(a-origin[0],b-origin[1])>9)drag=true
+     if(drag)position(egg,a,b)
+    }
+    egg.onpointerup=e=>{
+     if(e.pointerId!==held)return
+     held=null
+     const [a,b]=movePoint(e)
+     if(Math.abs(a-bx)<23&&Math.abs(b-by)<17)drop()
+     else if(drag){release();note.textContent='짚이 폭신해서 다행이야. 다시 담아 볼까?'}
+    }
+    egg.onpointercancel=()=>{if(selected===egg)release()}
+    egg.onlostpointercapture=e=>{if(held===e.pointerId)release()}
+   }
+  }
+  fill()
+ }
  function yard(message){
   const fed=done('grain'),watered=done('drink')
   const count=l.grainTrail?.day===day?l.grainTrail.points.length:0
-  const greet=pet.trust>=4?'병아리까지 마중 나왔어! 금빛 이삭 세 곳에 모이를 뿌려 볼까?':pet.trust?'내 발소리를 알아듣네! 금빛 이삭 셋을 찾으면 내일은 달걀이 두 개야.':'마당에 모이를 세 번 뿌려요. 금빛 이삭이 있는 곳을 짚어 볼까요?'
+  const greet=pet.trust>=4?'병아리까지 마중 나왔어! 마당에 흩어진 옥수수를 가리켜 볼까?':pet.trust?'내 발소리를 알아듣네! 모이를 세 군데 다 먹으면 내일은 달걀이 두 개야.':'노란 옥수수가 보이나요? 모이가 흩어진 곳을 세 번 짚어 주세요.'
   reset(2,message||(watered?'오늘은 푹 쉬렴. 내일 아침 둥지를 살펴봐야지.':fed?'물통을 그릇까지 끌어다 놓거나 그릇을 톡 짚어 주세요.':greet))
   const trail=l.grainTrail?.day===day?l.grainTrail:(l.grainTrail={day,points:[],seeds:[]})
   const bird=sprite(0,25);bird.className='henSprite';scene.append(bird)
@@ -422,7 +556,7 @@ function animalCare(id){
    later(ms,()=>{
     bird.pose(2)
     if(!reduced.matches){
-     later(155,()=>{bird.pose(0);if(grain)grain.el.style.opacity='.45'})
+     later(155,()=>{bird.pose(0);if(grain)grain.el.classList.add('pecked')})
      later(275,()=>bird.pose(2))
     }
     later(reduced.matches?190:470,()=>{bird.pose(0);busy=false;finish()})
@@ -445,9 +579,9 @@ function animalCare(id){
   }
   function finishCare(){
    const bonus=trail.seeds.length===3&&pet.trust>=1
-   if(bonus&&!done('henBonus'))record('henBonus','이삭을 셋 다 찾아냈다. 내일은 달걀이 두 개!')
+   if(bonus&&!done('henBonus'))record('henBonus','옥수수를 세 군데 다 먹었다. 내일은 달걀이 두 개!')
    friend('hen',animalName(id)+'에게 모이와 물을 주었다.')
-   yard(bonus?'세 이삭을 다 먹었어! 내일은 달걀 두 개를 찾아보자.':'만족스러운 꼬꼬 소리! 내일은 둥지에 달걀이 있을 거야.')
+   yard(bonus?'옥수수를 남김없이 먹었어! 내일은 달걀 두 개를 찾아보자.':'만족스러운 꼬꼬 소리! 내일은 둥지에 달걀이 있을 거야.')
   }
   if(!fed){
    const patches=[[19,64],[42,81],[65,53],[50,55],[23,81],[68,84]]
@@ -455,6 +589,7 @@ function animalCare(id){
    const scatter=(x,y)=>{
     if(busy||x<5||x>95||y<39||y>92||Math.hypot(x-82,y-74)<10)return
     const k=targets.find(i=>!trail.seeds.includes(i)&&Math.hypot(x-patches[i][0],y-patches[i][1])<10)
+    if(k!==undefined)scene.querySelector('[data-seed="'+k+'"]')?.remove()
     const grains=document.createElement('span')
     grains.className='crumbs';position(grains,x,y);scene.append(grains)
     const left=x>86||x>14&&x<parseFloat(bird.style.left)
@@ -463,24 +598,24 @@ function animalCare(id){
      trail.perch=landing;trail.facing=facing
      grains.remove()
      if(k!==undefined){
-      trail.seeds.push(k);scene.querySelector('[data-seed="'+k+'"]')?.remove();sparkle(x,y-11)
+      trail.seeds.push(k);sparkle(x,y-11)
      }
      trail.points.push([x,y]);save()
      if(trail.points.length===3){
       record('grain','마당에 모이를 뿌리자 암탉이 쪼르르 따라왔다.')
       if(watered)finishCare()
       else yard()
-     }else note.textContent='모이 '+trail.points.length+' / 3　·　금빛 이삭 '+trail.seeds.length+' / 3'
+     }else note.textContent='모이 '+trail.points.length+' / 3　·　옥수수 '+trail.seeds.length+' / 3'
     },{el:grains,facing})
    }
    for(const k of targets)if(!trail.seeds.includes(k)){
     const [x,y]=patches[k]
-    const patch=spot('금빛 이삭 '+(k+1),x,y,15,()=>scatter(x,y),-1,'ear')
+    const patch=spot('옥수수 '+(k+1),x,y,15,()=>scatter(x,y),-1,'ear')
     patch.dataset.seed=k
-    patch.append(sprite(10,95))
+    patch.style.rotate=(k*37%50-25)+'deg'
    }
    scene.onpointerup=e=>{if(e.target===scene)scatter(...movePoint(e))}
-   if(count)note.textContent='모이 '+count+' / 3　·　금빛 이삭 '+trail.seeds.length+' / 3'
+   if(count)note.textContent='모이 '+count+' / 3　·　옥수수 '+trail.seeds.length+' / 3'
   }else if(!watered){
    const pail=spot('물통',17,82,22,()=>{note.textContent='오른쪽의 물그릇을 눌러 주세요.'},3,'pail')
    carry(pail,bowl,drink)

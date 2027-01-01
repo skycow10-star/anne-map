@@ -27,14 +27,23 @@
 .petTool,.henSprite,.petJoy,.crumbs,.eggFound{position:absolute;translate:-50% -50%;z-index:3}
 .henSprite{transition-property:left,top;transition-timing-function:ease-in-out}
 .petTool{rotate:-32deg}
+.petScene.closePet{cursor:none;outline:none}
+.closePet .marePose{transform:scale(1.48);transform-origin:49% 52%}
+.closePet .marePose[data-pose="rest"]{transform-origin:49% 69%}
+.petScene.closePet.atEase{cursor:default}
+.closePet.atEase .handBrush{display:none}
+.closePet .handBrush{position:absolute;z-index:4;translate:-50% -50%;rotate:-20deg;transition:rotate .16s}
+.closePet .handBrush[hidden]{display:none}
+.calmMeter{position:absolute;bottom:4%;left:26%;width:48%;height:8px;overflow:hidden;border:1px solid #ffeec2dc;border-radius:20px;background:#441f19a6;box-shadow:0 1px 6px #42180766}
+.calmMeter:before{content:'';display:block;background:linear-gradient(90deg,#ffae78,#ffe2ae);width:var(--calm,0%);height:100%;border-radius:inherit}
+.calmMeter.calm{opacity:0;transition:opacity .5s ease .3s}
+@media(prefers-reduced-motion:reduce){.closePet .handBrush,.calmMeter.calm{transition:none}}
 #play.byre .petRing{background:#ffdd9140;border:2px dashed #fff6b8;box-shadow:0 0 9px #65340877,inset 0 0 11px #ffbf3b99}
 #play.byre .petRing.blink{background:#ffdf59eb;box-shadow:0 0 24px 7px #ffda57}
 .petRing.blink:after{content:'✦';color:#fff;font-size:28px}
 .petJoy{font:32px Georgia;color:#ff7971;text-shadow:0 2px #9c3825,0 0 6px #fff6bf;animation:petJoy .96s ease-out forwards}
 @keyframes petJoy{to{transform:translateY(-33px) scale(1.4);opacity:0}}
 .petScene .pail{z-index:4}
-.ear:after{content:'✦';color:white;position:absolute;top:-10%;right:0;text-shadow:0 0 5px orange;font-size:21px}
-.crumbs{width:5px;height:4px;border-radius:50%;background:#ffef76;box-shadow:6px 5px #ffd858,-8px 1px #fff6b3,1px -6px #ffbf12,-3px 6px #cc6a14}
 #play.byre section{display:grid;justify-items:center;align-content:center;gap:3px;padding:10px 2px 4px}
 .petDay,.petRank{font:600 13px Menu,sans-serif;color:#935632;letter-spacing:1px}
 #play.byre .petName{font:700 26px/1.32 Book,serif;background:none;color:#54301b;padding:0 8px}
@@ -61,7 +70,6 @@
 @media(prefers-reduced-motion:reduce){.petJoy{animation:none}}
 #play.byre .eggNest{display:flex;align-items:center;justify-content:center}
 .eggNest canvas+canvas{rotate:25deg;translate:-20% 30%}
-.ear canvas{filter:drop-shadow(0 0 5px #ffff80) drop-shadow(0 2px 2px #ae511a)}
 .petChick,.petScene svg{position:absolute}
 .petChick{translate:-50% -50%}
 .petScene svg{inset:0;width:100%;height:100%;pointer-events:none}
@@ -80,4 +88,16 @@
 }
 @media(max-height:620px) and (max-aspect-ratio:6/5){
  #play.byre{--size:min(88vw,calc(96dvh - 288px))}
+}
+#play.byre .ear:before,.petScene .crumbs{content:'';position:absolute;width:125%;aspect-ratio:1;background:url(grain.png) center/contain no-repeat;filter:drop-shadow(0 1px 1px #773006aa);pointer-events:none}
+.petScene .crumbs{width:18.75%;transition:scale .14s,opacity .14s}
+.petScene .pecked{scale:.62;opacity:.72}
+.eggBasket svg{width:100%;pointer-events:none;filter:drop-shadow(0 5px 3px #51280780)}
+.eggBasket canvas{position:absolute;translate:-50% -50%}
+.eggBasket.waiting svg{filter:drop-shadow(0 0 6px #fff5b5)}
+.eggFound{cursor:grab}
+.eggFound.lifted{z-index:6;cursor:grabbing;scale:1.15;filter:drop-shadow(0 0 4px ivory)}
+@media(prefers-reduced-motion:no-preference){
+ .eggBasket canvas{animation:tuckEgg .3s ease-out}
+ @keyframes tuckEgg{from{transform:translateY(-35%) rotate(14deg)}}
 }
