@@ -101,3 +101,19 @@
  .eggBasket canvas{animation:tuckEgg .3s ease-out}
  @keyframes tuckEgg{from{transform:translateY(-35%) rotate(14deg)}}
 }
+
+.petScene[data-tile="4"]{background:url(hooves.png) center/cover no-repeat}
+.hoofLeg{
+ position:absolute;inset:0;background:url(hooves.png) center/cover no-repeat;
+ clip-path:polygon(calc(var(--leg) - 12%) 0,calc(var(--leg) + 13%) 0,calc(var(--leg) + 9%) 28%,calc(var(--leg) + 11%) 53%,calc(var(--leg) + 15%) 78%,calc(var(--leg) + 12%) 80%,calc(var(--leg) - 12%) 80%,calc(var(--leg) - 15%) 78%,calc(var(--leg) - 10%) 51%,calc(var(--leg) - 8%) 27%);
+}
+#play.byre .petRing.hoofPad{aspect-ratio:1.15;border-radius:34%;border:0;background:none;box-shadow:none}
+.hoofPad:after{content:'';position:absolute;left:4%;right:4%;bottom:7%;height:24%;border:2px solid transparent;border-radius:50%;pointer-events:none}
+.hoofPad.hit:after{border-color:#fffac3;box-shadow:0 0 11px 3px #ffcf59,inset 0 0 14px #fff388;background:#ffda5344}
+.hoofLeg.stamp{filter:brightness(1.35)}
+@media(prefers-reduced-motion:no-preference){
+ .hoofLeg.stamp{animation:hoofStep .32s ease-out}
+ @keyframes hoofStep{0%,55%,100%{transform:none}35%{transform:translateY(-3%)}}
+ .hoofPad.hit:after{animation:hoofEcho .32s ease-out}
+ @keyframes hoofEcho{from{transform:scale(.56);opacity:1}to{transform:scale(1.13);opacity:.32}}
+}

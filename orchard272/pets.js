@@ -334,35 +334,47 @@ function animalCare(id){
   action('도로 넣기',()=>stable(),true)
  }
  function hoof(){
-  reset(0,'반짝이는 곳을 잘 보세요. 같은 순서로 인사를 돌려줘요.')
-  const points=[[60,28],[46,49],[69,65]],length=3+Math.floor(pet.trust/3)
-  const pattern=[day%3]
-  for(let i=1;i<length;i++)pattern.push((pattern[i-1]+1+((day*i+i*i+day)%3===0?1:0))%3)
+  reset(4,'말이 어느 발로 바닥을 두드리는지 살펴봐요.')
+  const points=[[25,68],[73,68]],length=3+Math.floor(pet.trust/3)
+  const pattern=[day%2,1-day%2]
+  for(let k=2;k<length;k++)pattern.push((day+(day>>k)+k)%2)
+  const beats=points.map((_,i)=>{
+   const leg=document.createElement('span')
+   leg.className='hoofLeg';leg.style.setProperty('--leg',i?'73%':'25%')
+   scene.append(leg);return leg
+  })
+  const taps=[0,0]
   let locked=true,index=0
   function flash(i){
-   const b=pads[i]
-   b.classList.add('blink');chime([430,570,710][i])
-   later(410,()=>b.classList.remove('blink'))
+   const b=pads[i],leg=beats[i],token=++taps[i]
+   leg.classList.remove('stamp');b.classList.remove('hit')
+   void leg.offsetWidth
+   leg.classList.add('stamp')
+   later(reduced.matches?0:175,()=>{
+    if(taps[i]!==token)return
+    b.classList.add('hit');chime(i?355:255)
+   })
+   later(490,()=>{if(taps[i]===token){leg.classList.remove('stamp');b.classList.remove('hit')}})
   }
-  const pads=points.map(([x,y],i)=>spot(['이마','볼','코끝'][i],x,y,16,()=>{
+  const pads=points.map(([x,y],i)=>spot(['왼쪽 발굽','오른쪽 발굽'][i],x,y,44,()=>{
    if(locked)return
    if(i!==pattern[index]){
-    index=0;note.textContent='고개를 갸웃하네. 처음부터 한 번 더 보여 줄게.'
+    index=0;note.textContent='앗, 순서가 엇갈렸어. 다시 한번 들어 볼까?'
     locked=true;later(750,play);return
    }
    flash(i);index++
    note.textContent='좋아, 그다음은?　'+index+' / '+length
    if(index===length){
-    locked=true
+    locked=true;again.disabled=true;note.textContent='톡톡, 우리 둘만의 인사야!'
     friend('hoof',animalName(id)+'와 둘만의 인사를 주고받았다.')
     later(420,()=>stable('앞발로 땅을 톡톡! 우리 둘만 아는 인사야.'))
    }
-  },-1,'petRing'))
+  },-1,'petRing hoofPad'))
   function play(){
    locked=true;index=0;again.disabled=true
-   note.textContent='반짝이는 순서를 기억해요. 모두 '+length+'번이에요.'
+   note.textContent='발굽을 톡톡! 왼쪽과 오른쪽을 잘 봐요. 모두 '+length+'번이에요.'
    pattern.forEach((v,k)=>later(440+k*760,()=>flash(v)))
-   later(length*760+240,()=>{locked=false;again.disabled=false;note.textContent='이제 앤 차례! 같은 순서로 짚어 주세요.'})
+   later(length*760+240,()=>{locked=false;again.disabled=false;note.textContent='이제 앤 차례! 같은 순서로 발굽을 짚어요.'})
   }
   const again=action('다시 보기',play)
   action('쉬기',()=>stable(),true);play()
