@@ -27,8 +27,15 @@
 .nectar,.nectar b,.wingTools{display:flex;align-items:center;justify-content:center;gap:8px}
 .nectar{font:600 14px Menu,sans-serif;color:#426054}
 .nectar b{gap:2px}
-.nectar i{width:17px;height:19px;background:#dcc8a2;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
-.nectar .full{background:linear-gradient(115deg,#ffce32,#dc7304)}
+.nectar i{width:26px;height:26px;background:url(pollen.png) 100% 100% / 200% 200% no-repeat;animation:fruitPop .32s ease-out}
+.nectar b{gap:0}
+.nectar i+i{margin-left:-4px}
+.flight button.nextFlower:before{content:'';position:absolute;inset:8%;border-radius:50%;border:1.5px dashed #faffc5af;background:#ffffbc19}
+.flight button.nextFlower.tip:before,.flight button.past.tip:before{inset:0;border:3px dashed #fffed6;box-shadow:0 0 13px #ffd338}
+.flight button.prize.past:after{display:none}
+.flight button:not(.nextFlower,.prize,.past,.nest,.tip) i{opacity:.78}
+@keyframes fruitPop{0%{transform:translateY(-9px) scale(.6)}65%{transform:scale(1.2)}}
+@media(prefers-reduced-motion:reduce){.nectar i{animation:none}}
 #play.orchardBee button{border-radius:25px;color:#644225;background:#f2dfbb;min-height:44px;font-size:15px;padding:6px 15px}
 #play.orchardBee .dismiss{background:#fff7e7eb;min-height:40px;padding:0;top:8px;right:8px;font-size:22px}
 #play.orchardBee .wingTools button:disabled{opacity:.53}

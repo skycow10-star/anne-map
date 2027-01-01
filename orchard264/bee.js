@@ -4,6 +4,7 @@
 const treeIndex=t=>t===stops[3]?5:appleStops.indexOf(t)
 const orchardNames=['첫빛','종달새','아침별','산들바람','레이스','꽃구름','은방울','노을','초승달','시냇물']
 const ripenDays=3
+const harvestDay=b=>b.day+(b.days??ripenDays)
 function orchardState(){
  return life().orchard??={buds:[],picked:0,best:0}
 }
@@ -11,7 +12,7 @@ function branchStatus(i){
  const l=life(),buds=(l.orchard?.buds||[]).filter(b=>b.tree===i)
  let ripe=0,wait=Infinity,count=0
  for(const b of buds){
-  const left=b.day+ripenDays-l.day
+  const left=harvestDay(b)-l.day
   if(left<=0)ripe+=b.count
   else{count+=b.count;wait=Math.min(wait,left)}
  }
@@ -26,7 +27,7 @@ function orchardSummary(){
  return ['수확한 사과 '+o.picked+'개',...appleStops.filter((t,i)=>o.buds.some(b=>b.tree===i)).map(branchLabel)].join('　')
 }
 function orchardNews(){
- const l=life(),ripe=l.orchard?.buds.filter(b=>l.day-b.day===ripenDays)
+ const l=life(),ripe=l.orchard?.buds.filter(b=>l.day===harvestDay(b))
  return ripe?.length?orchardNames[ripe[0].tree]+' 나무에 사과가 익었어요! · ':''
 }
 function orchardOptions(t,choices){
@@ -34,7 +35,7 @@ function orchardOptions(t,choices){
  if(ripe)choices.push(['빨간 사과 '+ripe+'개 따기',()=>{
   const o=orchardState(),n=branchStatus(i).ripe
   if(!n)return
-  o.buds=o.buds.filter(b=>b.tree!==i||l.day-b.day<ripenDays)
+  o.buds=o.buds.filter(b=>b.tree!==i||l.day<harvestDay(b))
   for(let j=0;j<n;j++)pack('orchardApple')
   o.picked+=n
   record('pickApple'+i,orchardNames[i]+' 나무에서 사과 '+n+'개를 땄다.')
@@ -62,8 +63,9 @@ function fruitTree(x,y){
  if(!o?.buds.length||!art.naturalWidth)return tree
  const index=grove.findIndex(p=>p[0]===x&&p[1]===y)
  const fruit=[]
- for(const b of o.buds)if(b.tree===index){
-  for(let j=0;j<b.count&&fruit.length<8;j++)fruit.push(Math.min(ripenDays,l.day-b.day))
+ for(const b of o.buds.filter(b=>b.tree===index).sort((a,b)=>harvestDay(a)-harvestDay(b))){
+  const age=l.day>=harvestDay(b)?3:l.day-b.day
+  for(let j=0;j<b.count&&fruit.length<8;j++)fruit.push(age)
  }
  if(!fruit.length)return tree
  const key=fruit.join('')
@@ -100,20 +102,30 @@ function flowerBoard(day,round=0){
  function walk(path){
   const last=path.at(-1)
   if(last===end){routes.push(path);return}
-  if(path.length>=13)return
+  if(path.length>=15)return
   for(const k of cells)if(beeNear(last,k)&&!path.includes(k))walk([...path,k])
  }
  walk([start])
- const long=sample(routes.filter(a=>a.length===11))
  const quick=routes.filter(a=>a.length===7)
- const nearby=quick.filter(a=>a.filter(i=>!long.includes(i)).length<=2)
- const short=sample(nearby.length?nearby:quick)
- const spare=long.filter(i=>!short.includes(i))
- const gold=Array.from({length:3},()=>spare.splice(random(spare.length),1)[0])
- const flip=random(2)
- const pink=cells.map(i=>!!((beeSide(i)+flip+Number(!long.includes(i)&&!short.includes(i)))%2))
- const paths=routes.filter(a=>a.every((v,i)=>!i||pink[v]!==pink[a[i-1]]))
- return {start,end,gold,pink,paths}
+ const longer=routes.filter(a=>a.length===11)
+ // Make the detour pay. Even the best six-hop route must miss two golden flowers.
+ while(longer.length){
+  const long=longer.splice(random(longer.length),1)[0]
+  const nearby=quick.filter(a=>a.filter(i=>!long.includes(i)).length<=2)
+  while(nearby.length){
+   const short=nearby.splice(random(nearby.length),1)[0]
+   const spare=long.filter(i=>!short.includes(i))
+   const flip=random(2)
+   const pink=cells.map(i=>!!((beeSide(i)+flip+Number(!long.includes(i)&&!short.includes(i)))%2))
+   const paths=routes.filter(a=>a.every((v,i)=>!i||pink[v]!==pink[a[i-1]]))
+   const fast=paths.filter(a=>a.length===7),options=[]
+   for(const a of spare)for(const b of spare)if(a<b)for(const k of spare)if(b<k){
+    const trio=[a,b,k]
+    if(fast.every(p=>trio.filter(i=>p.includes(i)).length<=1))options.push(trio)
+   }
+   if(options.length)return {start,end,gold:sample(options),pink,paths}
+  }
+ }
 }
 function beePath(tree=5,round=0){
  if(!farmReady()||!s.returnTo)return
@@ -121,10 +133,12 @@ function beePath(tree=5,round=0){
  const {start,end,gold,pink,paths}=flowerBoard(day,round)
  let route=[start],drag=null,lastHover=-1,hinted=-1,closed=false
  const score=()=>route.filter(i=>gold.includes(i)).length
+ const fits=a=>route.every((v,i)=>a[i]===v)
+ const early=()=>paths.some(a=>a.length===7&&fits(a))
  springPanel('','','')
  playBox.className='orchardBee'
  playBox.innerHTML=`<div class="beeLayout"><div class="beeCanopy"><svg viewBox="0 0 400 400" aria-hidden="true"><polyline/></svg><div class="flight"></div><span class="bumble"></span></div>
- <section><small></small><h2>사과꽃 사이로</h2><div class="nectar"></div><p aria-live="polite"></p><div class="wingTools"><button>한 걸음 전</button><button>길 힌트</button></div></section></div><button class="dismiss" aria-label="닫기">×</button>`
+ <section><small></small><h2>사과꽃 사이로</h2><div class="nectar"><b></b><span></span></div><p aria-live="polite"></p><div class="wingTools"><button>한 걸음 전</button><button>길 힌트</button></div></section></div><button class="dismiss" aria-label="닫기">×</button>`
  const q=sel=>playBox.querySelector(sel),field=q('.flight'),bee=q('.bumble'),note=q('p'),tools=q('.wingTools'),[back,hint]=tools.children
  const active=()=>!closed&&field.isConnected&&playBox.open&&day===l.day
  q('.dismiss').onclick=()=>playBox.close()
@@ -145,21 +159,25 @@ function beePath(tree=5,round=0){
    btn.classList.toggle('past',route.includes(i))
    btn.classList.toggle('tip',hinted===i)
    btn.classList.toggle('current',last===i)
+   btn.classList.toggle('nextFlower',!arrived&&!route.includes(i)&&beeNear(last,i)&&pink[last]!==pink[i])
    btn.setAttribute('aria-pressed',String(route.includes(i)))
   })
   bee.style.left=x+'%';bee.style.top=y+'%'
   bee.classList.toggle('reverse',route.length>1&&route.at(-2)%4>last%4)
   q('polyline').setAttribute('points',route.map(i=>pos(i).map(v=>v*4).join(',')).join(' '))
-  q('.nectar').innerHTML='<b>'+[0,1,2].map(n=>'<i class="'+(n<number?'full':'')+'"></i>').join('')+'</b>'+(practice?'꽃가루 '+number+' / 3':'사과 '+(number+1)+'개 예상')
+  const fast=early(),fruit=q('.nectar b')
+  while(fruit.children.length>number+1)fruit.lastChild.remove()
+  while(fruit.children.length<number+1)fruit.append(document.createElement('i'))
+  q('.nectar span').textContent=(number+1)+'개  ·  '+(fast?'이틀':'사흘')+' 뒤'+(practice?' (연습)':'')
   back.disabled=route.length===1
   hint.textContent=arrived?(practice?'다시 놀기':'꽃가루 전하기'):'길 힌트'
   hint.classList.toggle('ready',arrived)
   const blocked=!pink.some((v,i)=>beeNear(last,i)&&pink[last]!==v&&!route.includes(i))
   if(message)note.textContent=message
-  else if(arrived)note.textContent=practice?'연습 성공! 내일 또 꿀을 받을 수 있어요.':'꽃꿀 한 숟갈과 사과 '+(number+1)+'개! 사흘 뒤에 따러 와요.'
+  else if(arrived)note.textContent=practice?'연습 성공! 내일 또 꿀을 받을 수 있어요.':fast?'여섯 걸음 만에 도착! 하루 일찍 사과를 따러 와요.':number===3?'황금 꽃을 다 찾았어요! 사흘 뒤 사과 네 개가 열려요.':'사흘 뒤에 따러 와요. 돌아가서 금빛 꽃을 더 찾아도 좋아요.'
   else if(blocked)note.textContent='막다른 길이에요. 지나온 꽃을 짚어 돌아가요.'
-  else if(route.length===1)note.textContent='상하좌우로 흰 꽃과 분홍 꽃을 번갈아 이어요. 금빛 꽃을 거쳐 깃발까지!'
-  else note.textContent='다음은 '+(pink[last]?'흰 꽃':'분홍 꽃')+'이에요. 금빛 꽃마다 사과가 하나 더 열려요.'
+  else if(route.length===1)note.textContent='깃발까지 흰 꽃과 분홍 꽃을 번갈아 이어요. 여섯 걸음이면 하루 일찍 익어요.'
+  else note.textContent=(route.length-1)+'걸음 · 다음은 '+(pink[last]?'흰 꽃':'분홍 꽃')+'이에요. 금빛 꽃마다 사과가 하나 더 열려요.'
  }
  function visit(i){
   if(!active()||i<0||i===route.at(-1))return
@@ -184,19 +202,33 @@ function beePath(tree=5,round=0){
   }
   draw()
  }
- function follow(e){
+ function follow(e,press=false){
   const r=field.getBoundingClientRect(),x=(e.clientX-r.left)*4/r.width,y=(e.clientY-r.top)*4/r.height
   if(x<0||x>=4||y<0||y>=4)return
   const i=Math.floor(y)*4+Math.floor(x)
   if(i===lastHover)return
+  // Leave a margin near the corners so a bend doesn't undo an earlier turn.
+  if(!press&&Math.hypot(x%1-.5,y%1-.5)>.47)return
+  const last=route.at(-1)
+  if(!press&&route.includes(i)&&i!==route.at(-2))return
+  if(!press&&!beeNear(last,i)&&!route.includes(i)){
+   const step=last%4===i%4?4:(last>>2)===(i>>2)?1:0
+   if(!step)return
+   const stride=step*Math.sign(i-last)
+   for(let k=last+stride;k!==i;k+=stride){
+    if(route.includes(k)||pink[k]===pink[route.at(-1)]||k===end)return
+    visit(k)
+   }
+  }
   lastHover=i;visit(i)
  }
  field.onpointerdown=e=>{
   if(drag!==null||!e.isPrimary)return
-  drag=e.pointerId;field.setPointerCapture(drag);lastHover=-1;follow(e)
+  drag=e.pointerId;field.setPointerCapture(drag);lastHover=-1;follow(e,true)
  }
  field.onpointermove=e=>{if(e.pointerId===drag)follow(e)}
- field.onlostpointercapture=field.onpointerup=field.onpointercancel=e=>{if(e.pointerId===drag)drag=null}
+ field.onpointerup=e=>{if(e.pointerId===drag){follow(e);drag=null}}
+ field.onlostpointercapture=field.onpointercancel=e=>{if(e.pointerId===drag)drag=null}
  back.onclick=()=>{if(route.length>1)visit(route.at(-2))}
  hint.onclick=()=>{
   if(!active())return
@@ -204,18 +236,26 @@ function beePath(tree=5,round=0){
    if(practice)return beePath(tree,round+1)
    if(l.done.includes('bee'))return
    closed=true
-   const o=orchardState(),count=1+score()
-   o.buds.push({tree,day,count});o.best=Math.max(o.best,count)
+   const o=orchardState(),count=1+score(),days=early()?2:ripenDays
+   o.buds.push({tree,day,count,days});o.best=Math.max(o.best,count)
    pack('honey')
-   record('bee',orchardNames[tree]+' 나무에 꽃가루를 옮겼다. '+(day+ripenDays)+'일째에 사과 '+count+'개를 따러 가야지.')
+   record('bee',orchardNames[tree]+' 나무에 꽃가루를 옮겼다. '+(day+days)+'일째에 사과 '+count+'개를 따러 가야지.')
    playBox.close();update();chime(940)
-   speak([['앤','이 조그만 벌이 꽃과 꽃 사이로 봄을 배달하고 있었구나!'],['이야기','앤의 이야기를 들은 매슈는 스콘에 발라 먹으라며 아껴 둔 꽃꿀을 한 숟갈 덜어 주었어요.']],()=>toast('꽃꿀 +1 · '+orchardNames[tree]+' 나무에서 사흘 뒤에 만나요'))
+   const line=days===2?'세상에, 내 눈이 쫓아가는 것보다 네 날개가 더 빠르구나!':count===4?'꽃가루를 잔뜩 묻힌 네 다리는 꼭 황금빛 바지 같아!':'이 조그만 벌이 꽃과 꽃 사이로 봄을 배달하고 있었구나!'
+   speak([['앤',line],['이야기','앤의 이야기를 들은 매슈는 스콘에 발라 먹으라며 아껴 둔 꽃꿀을 한 숟갈 덜어 주었어요.']],()=>toast('꽃꿀 +1 · '+orchardNames[tree]+' 나무에서 '+(days===2?'이틀':'사흘')+' 뒤에 만나요'))
    return
   }
-  const fit=paths.filter(a=>route.every((i,j)=>a[j]===i))
-  if(!fit.length)return draw('이 길에선 깃발에 닿을 수 없어요. 한 걸음 돌아가 볼까요?')
-  hinted=fit[0][route.length]
-  draw('빛나는 테두리의 꽃으로 건너가 봐요.')
+  const fit=paths.filter(fits)
+  if(!fit.length){
+   let n=route.length-1
+   while(n>1&&!paths.some(a=>route.slice(0,n).every((v,i)=>a[i]===v)))n--
+   hinted=route[n-1]
+   return draw('테두리가 빛나는 꽃을 눌러 갈림길로 돌아가요.')
+  }
+  const value=a=>gold.filter(i=>a.includes(i)).length*20-a.length
+  const options=early()?fit.filter(a=>a.length===7):fit
+  hinted=options.sort((a,b)=>value(b)-value(a))[0][route.length]
+  draw(early()?'빛나는 꽃을 따라가면 하루 일찍 익어요.':'금빛 꽃을 더 많이 지나는 길을 표시했어요.')
  }
  draw()
  playBox.scrollTop=0
