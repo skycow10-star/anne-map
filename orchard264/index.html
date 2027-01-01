@@ -1,0 +1,225 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>앤 • 사과꽃 너머 2.6.4</title>
+<style>
+@font-face{font-family:Book;src:url(story.woff2)}
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;color:#fff3d4;background:#1f453b;font:16px/1.6 Book,serif;overflow:hidden;touch-action:none}
+canvas{image-rendering:pixelated}#scene{display:block;width:100vw;height:100dvh;cursor:crosshair}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+button:hover{filter:brightness(1.12)}button:focus-visible{outline:3px solid #ffca55}
+#hud,#actions{position:fixed;top:max(13px,env(safe-area-inset-top));display:flex;gap:8px}
+#hud{left:14px;cursor:pointer;text-align:left;background:#143e36f5;border:1px solid #ebc57e;padding:8px 19px 9px 15px;box-shadow:0 3px 0 #382a2560;border-radius:7px;align-items:center}
+#hud .badge{font-size:26px;color:#ffd584;margin-right:3px}
+#hud b{display:block;font-size:18px;font-weight:400;letter-spacing:.03em}
+#goal{display:block;font:13px/1.6 Book;color:#ffdf9e}
+#actions{right:14px}
+#actions button,#go,#help{background:#163e36ed;border-radius:7px;padding:9px 15px;box-shadow:0 3px 0 #34212360;border:1px solid #f9d490}
+#actions button{font-size:15px}#actions .on{background:#945336}
+#go{position:fixed;bottom:max(26px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#fff3d6;color:#46302e;font-size:18px;border:2px solid #6b4030;white-space:nowrap}
+#help,#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);font-size:14px;text-align:center;white-space:nowrap;pointer-events:none}
+#toast{bottom:100px;background:#fff3d7;color:#433326;padding:8px 14px;border-radius:7px;box-shadow:0 4px 15px #35201e44}
+#talk,dialog{background:linear-gradient(115deg,#fff7de,#ffebc9);border:2px solid #754a36;outline:3px solid #ffe0a0;box-shadow:0 9px 30px #26160a66;color:#312c25;border-radius:8px}
+#talk{display:block;position:fixed;bottom:5%;width:min(90%,710px);left:50%;transform:translateX(-50%);padding:17px 27px 25px;min-height:143px;text-align:left;font-size:clamp(16px,2vw,21px)}
+#who{color:#92432c;font-size:.9em;display:block;margin-bottom:7px}
+#talk:after{position:absolute;content:"▾";bottom:3px;right:19px;color:#93492a;animation:bob 1.3s ease infinite}
+@keyframes bob{50%{translate:0 -4px}}
+[hidden]{display:none!important}
+dialog{width:min(91vw,665px);max-height:88dvh;overflow:auto;touch-action:pan-y;padding:20px;text-align:center}
+dialog::backdrop{background:#13271bb0}dialog button{background:#245343;color:#fff7d9;padding:7px 17px;border-radius:6px;margin:4px;font-size:15px}
+h1{font-size:24px;margin:0;color:#904329}p{margin:.6em 0}#chart{width:100%;display:block;margin-top:12px;border-radius:5px}
+#entries{font-size:14px;text-align:left}#entries p{padding:6px 10px;border-top:1px solid #d1b481}
+#stick{position:fixed;width:92px;height:92px;transform:translate(-50%,-50%);border-radius:50%;background:#123e3866;border:2px solid #ffe6b9;pointer-events:none}
+#nub{position:absolute;left:28px;top:28px;width:32px;height:32px;background:#fff3dbcc;border-radius:50%}
+@media(max-width:620px),(max-height:500px){#hud{left:8px;padding:5px 9px}#hud .badge{display:none}#hud b{font-size:15px}#goal{font-size:12px}#actions{right:8px;gap:4px}#actions button{font-size:13px;padding:8px}#help{font-size:12px;padding:6px 10px}#talk{bottom:4%;font-size:16px;padding:10px 15px 19px;min-height:110px}#who{margin:0}#go{font-size:16px;bottom:13px}#toast{font-size:13px;bottom:77px}}
+#hud,#actions button,#help,#go,#talk,dialog{
+ border-radius:5px;border:2px solid #562f27;outline:1px solid #ffebad;
+ box-shadow:inset 0 0 0 2px #e4a660,inset 0 0 0 3px #ffefbf,0 4px 0 #542d26aa,0 6px 13px #3a1c2340;
+ background:linear-gradient(#fff5d5,#ffe6b5);color:#522e28}
+#hud .badge{color:#c44637;text-shadow:1px 1px #fffbdf}
+#goal,#who{color:#88412b}#actions .on{background:#296151;color:#fff4be}
+#help{background:#214b42ed;color:#fff1c7;box-shadow:inset 0 0 0 1px #b6844e,0 3px 0 #42262166}
+#talk{background:linear-gradient(110deg,#fff6d9,#ffeabe)}
+#cards{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#cards button{padding:12px 3px}#cards button:disabled{background:#b8814f;color:#fff}
+#memories h2{margin:5px}#clue,#picked{margin:8px auto;font-size:15px}
+#listen{background:transparent;color:#744224;text-decoration:underline}
+body.coasting #talk{min-height:0;bottom:2%;padding:9px 17px 17px;line-height:1.45}
+body.coasting #who{margin-bottom:2px}
+@media(max-height:460px){body.coasting #talk{font-size:14px}}
+#go.boarding{
+ background:linear-gradient(#296451,#164337);color:#fff7d6;
+ border-color:#483024;outline:2px solid #ffdd91;min-height:48px;
+ padding:10px 22px;box-shadow:inset 0 0 0 2px #daa454,0 4px 0 #543225,0 6px 16px #35241e66;
+}
+#go.boarding::before{content:"◆";color:#ffda80;margin-right:10px;font-size:.8em}
+#stick::before,#stick::after{content:"";position:absolute;inset:5px;background:#fff4cf;
+ clip-path:polygon(50% 0,58% 8%,50% 8%,50% 92%,58% 92%,50% 100%,42% 92%,50% 92%,50% 8%,42% 8%)}
+#stick::after{transform:rotate(90deg)}
+#help{max-width:95vw;white-space:normal;word-break:keep-all;width:max-content}
+/* Orchard 1.0 */
+:root{--ink:#402b25;--leaf:#214e41;--paper:#fff6dd;--rim:#bc8245;--base:max(12px,env(safe-area-inset-bottom))}
+body{color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+button,dialog{touch-action:manipulation}
+#hud,#actions{top:max(10px,env(safe-area-inset-top))}
+#hud{left:max(10px,env(safe-area-inset-left));padding:7px 14px}
+#actions{right:max(10px,env(safe-area-inset-right))}
+#actions button,dialog button{min-height:44px;min-width:44px}
+#goal{font-size:14px}
+#go{bottom:var(--base);min-height:48px}
+#talk,body.coasting #talk{width:min(92%,720px);bottom:var(--base);min-height:0;padding:17px 24px 19px;color:var(--ink);background:linear-gradient(115deg,#fff9e8,#ffefcd);font-size:clamp(17px,2vw,21px);line-height:1.62;letter-spacing:.005em}
+#talk{--tone:#734429}
+#talk[data-voice=green]{--tone:#305545}
+#talk[data-voice=red]{--tone:#903d2a}
+#talk[data-voice=blue]{--tone:#375167}
+#who,body.coasting #who{display:table;background:var(--tone);color:#fff6da;box-shadow:0 2px 0 #d9a769;padding:3px 14px;border-radius:4px;margin:-29px 0 9px -7px;font:600 15px/1.55 Book,serif}
+#words{display:block;text-wrap:pretty}
+#talk.inner #words{color:#634532}
+#talk:after{content:'▼';font-size:12px;color:var(--tone);right:12px}
+body:has(#talk:not([hidden])) #hud{display:none}
+dialog{overscroll-behavior:contain;touch-action:pan-y;max-height:90dvh}
+dialog h1{font-size:22px;color:var(--leaf)}
+dialog small{color:#89452e}
+#thought{max-width:450px}
+#thought h1{font-size:19px;margin:8px 0 16px}
+#options button{display:block;width:100%;margin:8px 0}
+#journal{padding:0;width:min(92vw,624px);overflow:hidden}
+#journal[open]{display:flex;flex-direction:column}
+#journal header,#journal nav,#journal footer{display:flex;align-items:center;gap:5px;padding:6px 14px;flex:none}
+#journal header{justify-content:space-between;padding-bottom:0}
+#journal h1{font-size:20px}
+#journal nav{border-bottom:1px solid #d5ad74;padding:0 14px}
+#journal nav button{flex:1;margin:0;background:transparent;color:#71472d;border-radius:6px 6px 0 0;padding:5px}
+#journal nav button[aria-pressed=true],#resume{background:var(--leaf);color:#fff4d4}
+#journal section{overflow:auto;touch-action:pan-y;padding:12px 16px;min-height:0;text-align:left}
+#journal footer{border-top:1px solid #dab880;justify-content:space-between;font:13px/1.4 system-ui,sans-serif;color:#6d513f}
+#journal button{margin:0}
+#journal #route{font-size:14px;margin:6px 0;text-align:center}
+#chart{margin:0;border:1px solid #936240}
+#entries p{padding:12px 2px;font-size:16px;margin:0}
+#entries p:first-child{border:0}
+#entries b{display:block;color:#923e29}
+#settings p{font:15px/1.8 system-ui,sans-serif}
+#reset{background:transparent;color:#8b392a;text-decoration:underline}
+#chapterFive{background:#755138}
+#track{display:flex;justify-content:space-between;gap:5px;margin:9px 0}
+#track span{background:#ddc8a3;flex:1;border-radius:4px;text-align:center;font-size:14px;line-height:2}
+#track .done{background:#386050;color:#fff8de}
+#track .now{background:#9e4328;color:#fff9e3}
+#help,#toast{color:var(--paper);background:var(--leaf);font:14px/1.55 system-ui,sans-serif;max-width:92vw;white-space:normal;width:max-content}
+#help{bottom:var(--base)}
+#toast{bottom:calc(64px + var(--base))}
+body.large #words{font-size:1.15em}
+@media(max-width:600px),(max-height:500px){
+ #hud{padding:6px 10px}#goal{font-size:12px}
+ #talk,body.coasting #talk{padding:12px 16px 17px;font-size:16px;line-height:1.55}
+ #who,body.coasting #who{margin:-24px 0 7px -5px;font-size:14px}
+ #journal header small{font-size:12px}
+ #journal h1{font-size:17px}
+ #journal section{padding:9px 12px}
+ #actions button{padding:6px 9px}
+}
+@media(max-width:360px){#hud{max-width:calc(100vw - 129px)}#hud b{font-size:14px}#goal{font-size:11.5px}}
+@media(max-height:500px){
+ #talk,body.coasting #talk{width:min(86%,740px);line-height:1.4;padding:10px 18px 12px}
+ #who,body.coasting #who{margin:-22px 0 4px -6px}
+ #journal header{display:none}#journal nav{padding-top:6px}
+ #journal footer{padding:4px 12px}
+ #journal #chart{max-height:42dvh;object-fit:contain;background:var(--leaf)}
+ #dishes,#memories{padding:8px}
+ #memories h2{line-height:1.15}
+ #memories #cards{gap:4px}
+ #memories #listen{padding:3px 10px;min-height:40px}
+ #memories #picked,#memories #clue{line-height:1.35;margin:3px 0}
+
+ #cards button{padding:4px}
+ #memories h2{font-size:17px}#picked,#clue{margin:2px}
+}
+@media(prefers-reduced-motion:reduce){#talk:after{animation:none}}
+#talk{outline:none}#who{position:relative}
+#journal:has(#chart[hidden]) #route{padding:22px;background:#fff6dc;border:1px solid #dbad69;border-radius:6px}
+#journal #entries,#journal #settings{touch-action:pan-y}
+body:has(#thought[open]) #talk{visibility:hidden}
+#thought{margin:auto auto var(--base);padding:13px 16px}
+#thought::backdrop{background:linear-gradient(transparent 25%,#162d2366)}
+@media(min-width:530px){
+ #thought{max-width:620px}
+ #options{display:flex;gap:10px}
+ #thought h1{margin:1px 0 6px;font-size:17px}
+ #options button{margin:0;padding:5px 10px}
+ #thought small{display:none}
+}
+#dream,#walk{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(84px,calc(env(safe-area-inset-top) + 64px));min-height:44px;padding:5px 10px;background:var(--leaf);color:var(--paper);border:1px solid #ffda8b;border-radius:6px;font-size:14px}
+#satchel{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:8px}
+#satchel div{border:1px solid #d7b579;border-radius:6px;background:#fff7df;padding:10px}
+#satchel p{font-size:14px;margin:4px 0}
+#satchel b{color:var(--leaf)}
+#offer{max-width:450px}#acts button{width:95%;margin:5px}
+#backOut{background:transparent;color:var(--ink)}
+#journal #farm{float:right;padding:3px 9px;font-size:14px;min-height:36px;margin-bottom:6px}
+#track{clear:both}
+#dream[aria-pressed=true]{background:#543877}
+#farmHint{clear:both;font-size:13px;padding:5px 0}
+#entries p{white-space:pre-line}
+#journal #chapterTitle{font-size:16px}
+@media(max-width:430px){#journal #chapterTitle{display:block;margin-bottom:4px}#journal #farm{float:none;width:100%}}
+#clockFace{display:flex;align-items:center;gap:5px;font:12px/1.4 system-ui,sans-serif;color:#643420}
+#timeIcon{display:inline-block;width:11px;height:11px;border-radius:50%;background:#edaa30;box-shadow:0 0 0 1px #af6529}
+#timeIcon[data-phase="0"]{background:linear-gradient(#ffbf4c 55%,#fceac2 55%)}
+#timeIcon[data-phase="2"]{background:linear-gradient(#dc5e32 55%,#ce925e 55%)}
+#timeIcon[data-phase="3"]{background:#354663;box-shadow:inset 4px -1px #ffe3a2,0 0 0 1px #4c4751}
+#timeLeft{font-size:11px}
+body:has(#talk:not([hidden])) #hud,body.inFilm #actions{display:none}
+#talk{overflow:visible}#talk #words{position:relative}
+#talk:not([hidden]){display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
+#talk #who{flex-shrink:0}
+#reels{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+#reels button{font-size:14px;padding:7px 4px}
+#reels button:disabled{background:#e8d8b8;color:#806954;cursor:default}
+@media(max-width:480px){#reels{grid-template-columns:1fr}}
+
+@media(max-width:375px){#timeLeft{font-size:10px}#clockFace{font-size:11px}}
+#stick.running{border-color:#ffe197;box-shadow:0 0 0 5px #fdc65566;background:#1d5649ab}
+#stick.running #nub{background:#ffd375}
+#stick.running:before{content:'달리기';clip-path:none;inset:-32px auto auto 50%;transform:translateX(-50%);white-space:nowrap;color:#fff6d1;background:#214639ed;border-radius:8px;padding:2px 10px;font-size:13px}
+</style><link rel="stylesheet" href="garden.css"><link rel="stylesheet" href="spring.css"><link rel="stylesheet" href="pages.css"><link rel="stylesheet" href="cook.css">
+<canvas id="scene" aria-label="앤의 여행길"></canvas>
+<button id="hud" title="목적지 안내"><span class="badge">❀</span><div><span id="clockFace"><i id="timeIcon"></i><span id="timeName"></span><span id="timeLeft" hidden></span></span><b id="place"></b><span id="goal"></span></div></button>
+<div id="actions"><button id="wishes" hidden>소망</button><button id="music" aria-label="배경 음악" aria-pressed="false">♪</button><button id="map">지도</button></div>
+<div id="stick" hidden aria-hidden="true"><div id="nub"></div></div>
+<div id="toast" hidden></div><div id="help">나무와 지붕널을 살피거나 매슈에게 가 보세요</div>
+<button id="dream" hidden>✧ 상상</button><button id="walk" hidden>내려서 걷기</button>
+<button id="go" hidden></button>
+<div id="cinema" role="group" hidden>
+<button id="filmMenu" aria-label="장면 메뉴" aria-controls="filmTools" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M7 4L20 12 7 20Z" fill="currentColor"/></svg></button>
+<div id="filmTools" role="group" aria-label="장면 조작" hidden>
+<button id="autoRead">자동</button><button id="pauseFilm" aria-label="일시정지"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/><path d="M6 3L21 12 6 21Z"/></svg></button>
+<button id="skipFilm" aria-label="건너뛰기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14l10-7zM14 5v14l10-7z"/><path d="M5 5l14 14m0-14L5 19" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
+</div></div>
+<button id="talk" hidden><span id="who"></span><span id="words"></span></button>
+<button id="logBtn" aria-haspopup="dialog">대화 기록</button>
+<dialog id="logBook" aria-labelledby="logTitle"><h2 id="logTitle">지나온 대화</h2><div id="logRows" tabindex="0"></div><button id="logClose" autofocus>이어서 읽기</button></dialog>
+<dialog id="journal" aria-label="여행 수첩">
+<header><h1>사과꽃 너머</h1><small>빨강 머리 앤　·　2.6.4</small></header>
+<nav><button data-page="atlasPage">지도</button><button data-page="entries">수첩</button><button data-page="satchel">가방</button><button data-page="settings">설정</button></nav>
+<section id="atlasPage"><b id="chapterTitle"></b><button id="farm">농장 산책</button><div id="farmHint"></div><div id="track"></div><canvas id="chart" width="620" height="253"></canvas><p id="route"></p></section>
+<section id="entries" hidden></section>
+<section id="satchel" hidden></section><section id="settings" hidden>
+<button id="reading"></button><button id="guide"></button><button id="size">글자 크게</button><button id="effects">효과음 켜기</button>
+<p>인물이나 반짝이는 곳을 누르면 다가가요. 땅을 한 번 누르면 걷고 두 번 누르면 달려요. 손가락으로 짧게 끌면 걷고 멀리 끌면 달려요. 왼쪽 위 화살표가 다음 이야기를 가리켜요. 자동 이동을 켜면 할 일을 눌러 이동할 수 있어요. 매슈와 마차 여행 중에는 내려서 걸어도 좋아요. 제8장에서 앤이 머물게 된 뒤에는 농장 표지판을 따라 산책할 수 있어요.</p>
+<p>장면 재생 중에는 대화창을 눌러 다음 대사를 볼 수 있어요. 본 장면은 수첩에서 다시 볼 수 있어요.</p>
+<p>방향키 또는 WASD로 이동 · Shift를 누른 채 이동하면 달리기 · E, 스페이스, Enter로 대화 · M으로 지도 열기</p>
+<button id="chapterFive">5장 별도 체험 ↗</button><button id="reset">처음부터</button></section>
+<footer><span id="saved"></span><button id="resume">돌아가기</button></footer></dialog>
+<dialog id="offer" aria-labelledby="offerTitle"><h1 id="offerTitle"></h1><div id="acts"></div><button id="backOut">그만두기</button></dialog>
+<dialog id="thought" aria-labelledby="prompt"><small>앤의 마음</small><h1 id="prompt"></h1><div id="options"></div></dialog>
+<dialog id="dishes" aria-label="아침 설거지"><div class="china"><canvas id="plate" width="400" height="400" aria-label="행주로 닦을 접시"></canvas><i id="cloth" hidden></i><i id="pour"></i></div><div class="sink"><h1>아침 설거지</h1><p id="washNote" aria-live="polite"></p><button id="washStep" autofocus></button><button id="pass"></button></div></dialog>
+<dialog id="memories"><small>제5장　·　앤의 이야기</small><h2>앤의 여행 가방</h2><div id="souvenirs"></div><p id="clue" aria-live="polite"></p><div id="cards"></div><p id="picked"></p><button id="bindStory" hidden></button><button id="listen">이야기 다시 듣기</button></dialog>
+<audio id="bgm" src="meadow.mp3" preload="none" loop></audio><audio id="letters" src="letters.mp3" preload="none" loop></audio>
+<img hidden class="atlas" id="pony" src="pony.png"><img hidden class="atlas" id="cottages" src="cottages.png">
+<img hidden class="atlas" id="blossoms" src="blossoms.png">
+<img hidden class="atlas" id="cuthberts" src="felt.png"><img hidden class="atlas" id="sunday" src="sunday.png"><img hidden class="atlas" id="shore" src="shore.png">
+<img hidden class="atlas" id="arrivalAnne" src="arrival-anne.png">
+<img hidden class="atlas" id="indoorAnne" src="indoor-anne.png">
+<img hidden class="atlas" id="morningAnne" src="morning-anne.png">
+<img hidden class="atlas" id="cove" src="cove.png"><img hidden class="atlas" id="guests" src="guests.png">
+<img hidden class="atlas" id="kitchen" src="kitchen.png"><img hidden class="atlas" id="interiors" src="interiors.png"><script src="art.js"></script><script src="actors.js"></script><script src="home.js"></script><script src="bloom.js"></script><script src="coast.js"></script><script src="story.js"></script><script src="farm.js"></script><script src="cinema.js"></script><script src="stride.js"></script><script src="motion.js"></script><button id="wander">둘러보기</button><dialog id="play"></dialog><script src="spring.js"></script><aside id="tools" hidden></aside><script src="garden.js"></script><script src="day.js"></script><div id="musing" hidden role="status"></div><script src="wishes.js"></script><script src="episodes.js"></script><script src="wishing-tree.js"></script><script src="arrival.js"></script><img hidden id="pippin" src="pippin.png"><img hidden id="wonderArt" src="daydreams.png"><img hidden id="past" src="memory-anne.png"><script src="tide.js"></script><img hidden id="homestead" src="homestead.png"><script src="living.js"></script><img hidden id="delights" src="delights.png"><img hidden id="supper" src="supper.png"><script src="cook.js"></script><link rel="stylesheet" href="bee.css"><img hidden id="pollenArt" src="pollen.png"><script src="bee.js"></script><script src="game.js"></script></html>

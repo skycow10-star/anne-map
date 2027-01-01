@@ -1,0 +1,45 @@
+#play.orchardBee{--field:min(91vw,450px,calc(95dvh - 213px));width:max-content;max-width:98vw;max-height:97dvh;border-radius:25px;border:1px solid #fff3d2;background:radial-gradient(ellipse at center,#fffefa,#fff1d6);color:#58351e;padding:8px;box-shadow:0 10px 40px #1e0d076b,0 0 0 2px #bb8a4c}
+#play.orchardBee::backdrop{background:#0c2b25bb;backdrop-filter:blur(5px)}
+.beeLayout{display:grid;align-items:center;grid-template-columns:var(--field)}
+.beeCanopy{position:relative;width:100%;aspect-ratio:1;background:url(canopy.png) center/cover;border-radius:19px;isolation:isolate;touch-action:none}
+.beeCanopy svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.beeCanopy polyline{stroke:#ffdf77;fill:none;stroke-width:5;stroke-dasharray:3 10;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 4px #ffb629)}
+.flight{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);position:absolute;inset:8%;touch-action:none}
+#play.orchardBee .flight button{border:0;position:relative;display:grid;place-items:center;padding:0;min-height:0;min-width:0;background:none;box-shadow:none;touch-action:none}
+.flight i,.bumble{display:block;aspect-ratio:1;background:url(pollen.png) no-repeat;background-size:200% 200%;pointer-events:none}
+.flight i{width:93%;filter:drop-shadow(0 3px 3px #1c150e88);transition:transform .16s}
+.flight .rose i{background-position:100% 0}
+.flight button:nth-child(3n) i{rotate:21deg}
+.flight button:nth-child(4n+1) i{rotate:-16deg}
+.flight button.past i{transform:scale(.59);opacity:.77}
+.flight button.current i{opacity:.34}
+.flight button.prize:not(.past) i{filter:drop-shadow(0 0 4px #ffe052) drop-shadow(0 0 5px #ffae19)}
+.flight button.prize:after{content:'✦';position:absolute;top:3%;right:3%;color:#fff1a0;font-size:clamp(18px,5vw,26px);line-height:1;text-shadow:0 0 3px #aa560c,0 0 9px #ffdf4c}
+.flight button.nest:after{content:'⚑';position:absolute;right:0;bottom:0;line-height:1.35;font-size:21px;color:#8c311a;background:#ffecb3;border-radius:50%;width:1.35em;box-shadow:0 2px 5px #251d0d88}
+.flight button.tip:before{content:'';position:absolute;inset:4%;border:3px dashed #fffbc2;border-radius:50%;box-shadow:0 0 10px #ffda5c}
+.bumble{position:absolute;width:21%;background-position:0 100%;translate:-50% -50%;transition:left .17s ease-out,top .17s ease-out;filter:drop-shadow(0 4px 2px #3e230d99);animation:honeyHover 1.5s ease-in-out infinite alternate}
+.bumble.reverse{scale:-1 1}
+@keyframes honeyHover{from{transform:translateY(-3%) rotate(-4deg)}to{transform:translateY(4%) rotate(4deg)}}
+#play.orchardBee section{display:grid;justify-items:center;padding:10px 6px 4px;gap:3px}
+#play.orchardBee small{font:600 13px Menu,sans-serif;letter-spacing:1px;color:#9c562a}
+#play.orchardBee h2{font:700 26px/1.35 Book,serif;margin:0}
+#play.orchardBee p{font:600 15px/1.45 Menu,sans-serif;word-break:keep-all;min-height:44px;margin:4px 0;max-width:320px}
+.nectar,.nectar b,.wingTools{display:flex;align-items:center;justify-content:center;gap:8px}
+.nectar{font:600 14px Menu,sans-serif;color:#426054}
+.nectar b{gap:2px}
+.nectar i{width:17px;height:19px;background:#dcc8a2;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.nectar .full{background:linear-gradient(115deg,#ffce32,#dc7304)}
+#play.orchardBee button{border-radius:25px;color:#644225;background:#f2dfbb;min-height:44px;font-size:15px;padding:6px 15px}
+#play.orchardBee .dismiss{background:#fff7e7eb;min-height:40px;padding:0;top:8px;right:8px;font-size:22px}
+#play.orchardBee .wingTools button:disabled{opacity:.53}
+#play.orchardBee button.ready{background:#235443;color:#fff6d3}
+@media(min-aspect-ratio:6/5) and (min-width:530px){
+ #play.orchardBee{--field:min(49vw,calc(95dvh - 20px),470px)}
+ .beeLayout{grid-template-columns:var(--field) min(42vw,310px)}
+ #play.orchardBee section{padding:26px 10px 8px;gap:9px}
+ #play.orchardBee p{min-height:65px}
+ #play.orchardBee .wingTools button{padding:6px 10px}
+}
+@media(prefers-reduced-motion:reduce){.bumble,.flight i{animation:none;transition:none}}
+
+.flight .pollenDust{position:absolute;pointer-events:none;width:6px;height:6px;background:#ffe38e;box-shadow:0 0 5px #ffc43a;border-radius:50%}
