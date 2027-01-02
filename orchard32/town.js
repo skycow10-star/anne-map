@@ -54,7 +54,7 @@ const lanes=[
  {actor:10,from:8,way:[[320,305],[320,365],[411,351],[496,374],[538,464],[565,592],[700,565],[761,667],[771,727]],words:['학교에 가려면 저 샘에서 왼쪽으로 돌아가면 돼.','호수 쪽 길은 비가 온 다음 날이 제일 예뻐.']}
 ]
 const locals=lanes.map(({actor,way},j)=>{
- const a=[...way[0],castNames[actor]+'와 이야기'];a.actor=actor;a.j=j
+ const a=[...way[0],castNames[actor]+((castNames[actor].charCodeAt(castNames[actor].length-1)-44032)%28?'과':'와')+' 이야기'];a.actor=actor;a.j=j
  a.lengths=way.slice(1).map(([x,y],i)=>dist(x,y,...way[i]))
  a.span=a.lengths.reduce((n,m)=>n+m,0)
  return a
@@ -65,8 +65,9 @@ function villagers(){
 }
 function walkVillage(dt){
  const l=life()
+ roadside(dt)
  for(const a of villagers()){
-  if(pending===a||(!talk.hidden&&focus===a)){a.moving=false;continue}
+  if(passingCall?.t===a||pending===a||(!talk.hidden&&focus===a)){a.moving=false;continue}
   if(a.actor===0&&!s.quest){
    if(l.together){followFriend(a,dt,l.together);continue}
    if(a.waiting&&dist(a[0],a[1],s.x,s.y)<Math.max(vw,vh)*.6){a.moving=false;continue}
@@ -92,7 +93,7 @@ function townUI(){
  const q=s.quest,goal=q&&hamlet[q.road]
  const crowd=villagers()
  const near=t=>dist(s.x,s.y,t[0],t[1])<(t.actor!=null?40:34)
- const all=[...Object.values(hamlet),...crowd,...wildflowers('town')]
+ const all=[...Object.values(hamlet),...[activeFind()].filter(Boolean),...crowd,...wildflowers('town')]
  focus=pending&&all.includes(pending)&&near(pending)?pending:goal&&near(goal)?goal:all.find(t=>near(t)&&!(t.actor===0&&s.life?.together))
  const closest=Object.values(hamlet).reduce((a,b)=>dist(s.x,s.y,...a)<dist(s.x,s.y,...b)?a:b)
  const name=localName(closest.id)
@@ -101,15 +102,21 @@ function townUI(){
   if(focus!==goal&&focus?.id)focus=null
   label('timeName','제'+q.n+'장');$('timeLeft').hidden=true
   label('goal','→↘↓↙←↖↑↗'[(Math.round(Math.atan2(goal[1]-s.y,goal[0]-s.x)*4/pi)+8)%8]+' '+goal[2])
- }else label('goal',path.length&&pending?.id?'산책 · '+localName(pending.id):'')
+ }else{
+  const qtr=quarter()
+  label('timeLeft',qtr===3&&!rainToday()?'겨울':quarterNames[qtr]+' · '+(qtr===2&&weather(life().day)==='꽃바람'?'잎바람':weather(life().day)))
+  label('goal',path.length&&pending?.id?'산책 · '+localName(pending.id):'')
+ }
  go.hidden=!focus||!talk.hidden
  if(!go.hidden){
-  const caption=focus===hamlet.school&&teacherHere()?'스테이시 선생님':!q&&s.arc?.study&&['spring','meadow'].includes(focus.id)?'가만히 들여다보기':focus[3]==='wild'?focus[2]:focus===goal?'이야기 계속':focus.actor!=null?focus[2]:({home:'집에 들어가기',farm:'농장으로',store:'잡화점 둘러보기'})[focus.id]||localName(focus.id)
+  const caption=focus===hamlet.school&&teacherHere()?'스테이시 선생님':!q&&s.arc?.study&&['spring','meadow'].includes(focus.id)?'가만히 들여다보기':['wild','seasonal'].includes(focus[3])?focus[2]:focus===goal?'이야기 계속':focus.actor!=null?(focus.actor===10&&(s.novel?.done||8)<15?'마을 아이와 이야기':focus[2]):({home:'집에 들어가기',farm:'농장으로',store:'잡화점 둘러보기'})[focus.id]||localName(focus.id)
   label('go',caption+'　›')
  }
  syncLook()
 }
 function townTarget(x,y){
+ const obj=activeFind()
+ if(obj&&dist(x,y,obj[0],obj[1]-8)<19)return obj
  if(!s.quest&&life().together&&townBook().walks?.mail&&dist(x,y,742,763)<26)return hamlet.wharf
  const site=siteAt(x,y);if(site)return hamlet[site]
  const bloom=flowerHit('town',x,y)
@@ -120,6 +127,8 @@ function townTarget(x,y){
  return Object.values(hamlet).find((t,i)=>Math.abs(t[0]-x)<(i<6||['post','forge','station','hotel'].includes(t.id)?70:31)&&y>t[1]-(i<6||['post','forge','station','hotel'].includes(t.id)?132:66)&&y<t[1]+22)
 }
 function greetLocal(t,alone=false){
+ passingCall=null
+ if(!s.quest&&meetNeighbour(t))return
  if(t.actor===0&&!s.quest&&!alone){
   if(life().together)return offer('다이애나와 나란히',[
    ...trailRows().filter(([name])=>['비밀 우체국','꽃관 두 개'].includes(name)).map(([name,,fn])=>[name==='비밀 우체국'&&ramble().mail?'답장 찾으러 가기':name,fn]),
@@ -178,6 +187,7 @@ function townAction(){
  if(!t)return
  stop()
  if(urgent()&&t.id!==s.quest.road)return toast('지금은 '+hamlet[s.quest.road][2]+'에 가야 해.')
+ if(t[3]==='seasonal')return seasonalChoice(t)
  if(t[3]==='wild')return pickDaisy(t)
  if(t.actor!=null)return greetLocal(t)
  const id=t.id
@@ -243,11 +253,13 @@ function townDraw(){
  villageGround()
  const px=edgePan(s.x+west-vw*.5,mapWidth-vw,vw)-west,py=edgePan(s.y-safeFoot(vh*.55),mapHeight-vh,vh)
  trackCamera('avonlea',px,py)
- c=view;c.save();c.translate(-camX,-camY);stamp(valleyLand,-west,0)
+ c=view;c.save();c.translate(-camX,-camY);paintQuarter()
  paintObservationSites()
+ seasonalArt()
  const group=villagers(),masks=[[s.x,s.y,45],...group.map(([x,y])=>[x,y,38])]
  const visible=valleyLayers.filter(o=>o.x>camX-150&&o.x<camX+vw+150&&o.y>=camY-10&&o.y<camY+vh+235)
  const b=townBook()
+ if(b.walks?.notes.window)visible.push({x:1110,y:705,img:cutBouquet(),ax:31,ay:38,small:true})
  ;[[622,659],[891,698],[1866,769]].slice(0,b.ribbons||0).forEach(([x,y])=>{
   const img=cutBouquet()
   stamp(img,x-30,y-31)
@@ -277,7 +289,7 @@ function townDraw(){
  if(!talk.hidden&&$('who').textContent.includes('앤'))bubble(s.x,s.y-68)
  const hour=life().time
  box(camX,camY,vw,vh,['#ffdc8911','#fff6cb09','#e3663835','#17204599'][hour])
- if(hour<2&&!rainToday()&&!reduced.matches){
+ if(quarter()!==3&&hour<2&&!rainToday()&&!reduced.matches){
   for(let j=0;j<44;j++){
    const left=90+(239*j)%1970+20*Math.sin(elapsed*.8+j),top=204+j*127%722+9*Math.sin(elapsed*1.7+j*2)
    if(Math.abs(left-s.x)>vw||Math.abs(top-s.y)>vh||valleyWater(left,top))continue
@@ -291,7 +303,10 @@ function townDraw(){
   for(const [x,y] of Object.values(hamlet).slice(0,6))glow(x,y-48,45,.4)
   for(let i=0;i<90;i++)glow((i*89)%2160,200+i*51%745+Math.sin(i+elapsed)*5,5,.55+.34*Math.sin(elapsed*2+i))
  }
- drawWeather()
+ if(!s.quest&&quarter()===3){
+  box(camX,camY,vw,vh,'#b7d5f733')
+  if(rainToday())drawWeather()
+ }else if(s.quest||quarter()!==2||weather(life().day)!=='꽃바람')drawWeather()
  if(path.length){
   for(let i=0;i<path.length;i+=4)oval(path[i][0],path[i][1],2,1,'#fff9bdcc')
   oval(...path[0],5,3,cream)

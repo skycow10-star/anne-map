@@ -2,6 +2,7 @@
 const ramble=()=>townBook().walks??={notes:{}}
 function keepsake(key,title,text){
  const l=life()
+ if(favours.some(f=>f.key===key))neighbours().since[key]=l.day
  ramble().notes[key]=[title,text]
  l.log.unshift(l.day+'일째 · '+text)
  l.log.length=Math.min(24,l.log.length)
@@ -25,7 +26,7 @@ function seekFlowers(){
  approach(sites[0])
 }
 function trailRows(){
- const w=ramble(),l=life(),rows=[]
+ const w=ramble(),l=life(),rows=neighbourRows()
  function add(name,hint,id){rows.push([name,hint,id==='meadow'?seekFlowers:()=>schoolWalk(id)])}
  if(l.together&&w.sent!==l.day)add('비밀 우체국',w.mail?'호숫가에서 답장을 찾자.':'오솔길에서 편지를 띄우자.',w.mail?'wharf':'bridge')
  if(l.together&&w.crown!==l.day)add('꽃관 두 개','걷다가 길가의 데이지를 꺾자.','meadow')
@@ -37,7 +38,7 @@ function trailBook(){
  for(const [title,text] of Object.values(ramble().notes))rows.push(['기억 · '+title,text,()=>speak([['앤의 일기',text]])])
  const d=paper('today'),h=leaf('header',d,'leafHead')
  d.setAttribute('aria-label','마을을 걷다가')
- leaf('small',h,'','마음이 가는 곳부터 천천히')
+ leaf('small',h,'',quarterNames[quarter()]+' · 마음이 가는 곳부터 천천히')
  leaf('h2',h,'','마을을 걷다가')
  closeLeaf(d)
  const list=leaf('div',d,'leafList')
@@ -52,6 +53,7 @@ function walkInvite(){
  return w.mail?'우리가 보낸 편지 기억나? 호숫가를 보러 가자.':w.sent===life().day?'저 들판까지 같이 걷자. 손을 놓으면 안 돼!':'오솔길 다리 아래로 잎사귀가 떠가더라. 우리 편지를 써 볼까?'
 }
 function walkingQuest(id){
+ if(finishVisit(id))return true
  const w=ramble(),l=life(),alias=Object.values(townBook().names).at(-1)
  const tell=(who,line)=>{speak([[who,line]]);return true}
  if(l.together&&id==='bridge'){
@@ -105,7 +107,6 @@ function lakeArt(ctx,x,y,rx,ry){
 function walkEffects(){
  const w=townBook().walks
  if(!w)return
- if(w.notes.window)stamp(cutBouquet(),1080,670)
  if(!life().together||s.quest)return
  if(w.crown===life().day){
   for(const [x,y] of [[s.x,s.y],locals[1]])for(let i=-2;i<=2;i++)flower(x+i*4,y-58+i*i,'#fff4cf')

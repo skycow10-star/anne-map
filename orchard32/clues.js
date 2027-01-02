@@ -88,6 +88,7 @@ function passingThought(){
   '아픈 사람이 있는 집치곤 부엌이 참 평온하네.',
   '잠깐, 이 집에 사는 사람은 분명 둘인데…'
  ][s.intro]]
+ if(inTown()&&!s.quest&&passingCall&&!looking)return passingCall.line
  if(s.coast||s.returnTo||inTown())return
  if(s.quest){
   const q=s.quest,items=errandsHere()
@@ -126,11 +127,12 @@ function thoughtTick(dt,request=false){
   if(thoughtLife<=0)thoughtNote.hidden=true
   return
  }
- if(!request&&(thoughtShown||moving||path.length||pending||drag||keys.size)){
+ const greeting=id.startsWith('chance')
+ if(!request&&(thoughtShown||(!greeting&&(moving||path.length||pending||drag||keys.size)))){
   thoughtDelay=0;return
  }
  thoughtDelay+=dt
- if(!request&&thoughtDelay<(opening()?1.1:s.quest?3:4))return
+ if(!request&&thoughtDelay<(greeting ? .12 : opening()?1.1:s.quest?3:4))return
  thoughtShown=true;thoughtLife=5.8
  thoughtNote.querySelector('b').textContent=who
  thoughtNote.querySelector('span').textContent=text
