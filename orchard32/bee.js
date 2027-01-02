@@ -70,7 +70,7 @@ function fruitTree(x,y){
   for(let j=0;j<b.count&&fruit.length<8;j++)fruit.push(age)
  }
  if(!fruit.length)return tree
- const key=fruit.join('')
+ const key=quarter()+'-'+fruit.join('')
  if(fruitCache.get(index)?.key!==key){
   const d=tree.img.width,img=sheet(d,d),g=img.getContext('2d')
   g.drawImage(tree.img,0,0)

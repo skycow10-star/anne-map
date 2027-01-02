@@ -103,8 +103,6 @@ function townUI(){
   label('timeName','제'+q.n+'장');$('timeLeft').hidden=true
   label('goal','→↘↓↙←↖↑↗'[(Math.round(Math.atan2(goal[1]-s.y,goal[0]-s.x)*4/pi)+8)%8]+' '+goal[2])
  }else{
-  const qtr=quarter()
-  label('timeLeft',qtr===3&&!rainToday()?'겨울':quarterNames[qtr]+' · '+(qtr===2&&weather(life().day)==='꽃바람'?'잎바람':weather(life().day)))
   label('goal',path.length&&pending?.id?'산책 · '+localName(pending.id):'')
  }
  go.hidden=!focus||!talk.hidden
@@ -284,7 +282,17 @@ function townDraw(){
    else walkFriend(a,x,y,dir)
    if(!talk.hidden&&($('who').textContent.includes(castNames[a.actor])||focus===a&&!$('who').textContent.includes('앤')))bubble(x,y-78)
   }else if(o.small)stamp(o.img,o.x-o.ax,o.y-o.ay)
-  else scenery(o,masks)
+  else{
+   scenery(dressedLayer(o),masks)
+   if(o.house34&&o.x===hamlet.home[0]&&o.y===hamlet.home[1]-10&&quarter()===3&&!reduced.matches){
+    for(let i=0;i<7;i++){
+     const k=(elapsed*.22+i/7)%1
+     c.save();c.globalAlpha=.49*(1-k)
+     oval(o.x-72+16*k+3*Math.sin(k*7+elapsed),o.y-190-k*43,3+8*k,3+4*k,'#fff9ed')
+     c.restore()
+    }
+   }
+  }
  }
  if(!talk.hidden&&$('who').textContent.includes('앤'))bubble(s.x,s.y-68)
  const hour=life().time
@@ -303,7 +311,7 @@ function townDraw(){
   for(const [x,y] of Object.values(hamlet).slice(0,6))glow(x,y-48,45,.4)
   for(let i=0;i<90;i++)glow((i*89)%2160,200+i*51%745+Math.sin(i+elapsed)*5,5,.55+.34*Math.sin(elapsed*2+i))
  }
- if(!s.quest&&quarter()===3){
+ if(quarter()===3){
   box(camX,camY,vw,vh,'#b7d5f733')
   if(rainToday())drawWeather()
  }else if(s.quest||quarter()!==2||weather(life().day)!=='꽃바람')drawWeather()

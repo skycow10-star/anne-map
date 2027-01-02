@@ -2,7 +2,7 @@
 // One gait for all playable maps. Positions are in world units, independent of the viewport.
 let gait=null
 const walkRig=new Map()
-const anneStep={length:19,depth:11.6,width:3.15,lift:3.9}
+const anneStep={length:19,depth:14.8,width:3.35,lift:3.9}
 const matthewStep={length:22,depth:14.5,width:4.25,lift:3.2}
 const marillaStep={length:16.5,depth:11.8,width:2.8,lift:2.6}
 function stepLength(x,y,style=anneStep){return style.length-(style.length-style.depth)*y*y}
@@ -18,7 +18,7 @@ function startGait(x,y,ux,uy,style){
 function updateGait(x,y,dt){
  if(riding()||s.coast||opening()){gait=null;return}
  const run=motion.run
- const style=run?{...anneStep,length:19+5.6*run,depth:11.6+3.5*run}:anneStep
+ const style=run?{...anneStep,length:19+5.6*run,depth:anneStep.depth+4.2*run}:anneStep
  gait=advanceStride(gait,x,y,s.x,s.y,dt,style)
 }
 function advanceStride(gait,x,y,toX,toY,dt,style){
@@ -148,9 +148,9 @@ function walkingAnne(dir,g,bend){
  const brake=reduced.matches?0:Math.sin(pi*g.rest/.27)*Math.exp(-g.rest*8)*g.weight*(1+1.6*(g.run||0))
  const bounce=1.12*Math.sin(pi*g.t)**2-.34
  const spring=.85+1.65*Math.cos(2*pi*(g.t-.84))
- const rise=(bounce+(spring-bounce)*run)*power-.85*bend-brake
+ const rise=(bounce+(spring-bounce)*run)*power*(side?1:.61)-.85*bend-brake
  const lead=mirror*g.ux
- const bodyX=(side?lead*.62*power:roll*g.uy*1.05)+idle.shift*.54
+ const bodyX=(side?lead*.62*power:roll*g.uy*.63)+idle.shift*.54
  const top=night?-55:-57
  const feet=[g.support,g.air].map((p,i)=>{
   const sign=i?-g.side:g.side
@@ -161,7 +161,17 @@ function walkingAnne(dir,g,bend){
   y*=1-end
   return {x,y,z,sign,pitch:p.pitch*(1-end),near:side?sign*mirror<0:sign>0}
  })
- feet.forEach((foot,i)=>runningFeet(g,foot,i,run))
+ feet.forEach((foot,i)=>{
+  runningFeet(g,foot,i,run)
+  if(!side){
+   // Project the stride into the depth of the painted shoes, not their full height.
+   const axis=back?-1:1
+   const depth=foot.y*g.uy+foot.x*g.ux
+   foot.x=foot.sign*axis*3.35+(foot.x-foot.sign*axis*3.35)*.44
+   foot.y=axis*cap(depth*.39,-3.4,3.4)
+   foot.z*=.62
+  }
+ })
  c.save();c.scale(mirror,1);c.imageSmoothingEnabled=true
  // Each heel has a separate contact shadow. The long dress hides the knee.
  for(const foot of feet){
@@ -214,7 +224,7 @@ function walkingAnne(dir,g,bend){
  // Keep the head steady over the loaded foot while the shoulders counter-rotate.
  c.save()
  c.translate(width/2,34)
- c.rotate((side?.014*roll:.027*roll*g.uy)-.088*idle.look+.04*bend-.17*gather+.022*brake)
+ c.rotate((side?.014*roll:.012*roll*g.uy)-.088*idle.look+.04*bend-.17*gather+.022*brake)
  c.drawImage(rig.torso,0,0,width,35,-width/2,-34,width,35)
  c.restore()
  c.drawImage(rig.torso,0,34,width,22,0,34,width,22)
@@ -237,8 +247,8 @@ function walkingAnne(dir,g,bend){
  }
  c.restore()
  for(const [edge,sign,sleeve] of rig.sleeves){
-  const depth=sign*swing*(back?-1:1)
-  joint(sleeve,edge,43,sign*(-.035-.069*depth),0,depth*(1.43+run)-(bag&&sign===(back?1:-1)?2*idle.adjust:0))
+  const depth=-sign*swing*(back?-1:1)
+  joint(sleeve,edge,43,sign*(-.035-.069*depth),0,depth*(2.65+run)-(bag&&sign===(back?1:-1)?2*idle.adjust:0))
  }
  if(side){
   const angle=nearSwing*((bag?.235:.34)+.16*run)-.16*idle.adjust-.9*tending-1.21*gather-(pet?.id==='mare'?.81*reach:0)
@@ -247,7 +257,7 @@ function walkingAnne(dir,g,bend){
  }else if(bag){
   joint(rig.caseArt,back?66:34,72,(back?-1:1)*(.055*lag+.035*roll),-.9*swing,-swing*1.4-2*idle.adjust)
  }
- for(const [x,y,lock] of rig.braids)joint(lock,x,y,(side?.046*power+.03*nearSwing+.115*run:.054*roll+.024*swing)+.026*idle.shift-.046*brake-.5*gather)
+ for(const [x,y,lock] of rig.braids)joint(lock,x,y,(side?.046*power+.03*nearSwing+.115*run:.035*roll+.018*swing)+.026*idle.shift-.046*brake-.5*gather)
  c.restore()
 }
 

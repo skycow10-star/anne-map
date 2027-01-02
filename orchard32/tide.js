@@ -105,10 +105,7 @@ function pipTile(i,d){
  }
  return pipCache.get(key)
 }
-function appleTree(x,y){
- const d=106+((x+y)%4)*5
- return {x,y,img:pipTile(x%2,d),ax:Math.round(d*.5),ay:Math.round(d*.79)}
-}
+function appleTree(x,y){return orchardApple(x,y)}
 function orchardSign(){
  c.save()
  if(Math.abs(s.x-2064)<26&&s.y<651&&s.y>596)c.globalAlpha=.44

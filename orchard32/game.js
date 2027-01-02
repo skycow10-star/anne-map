@@ -902,7 +902,7 @@ function beginJourney(){
   resetResidents()
  }
  preferences()
- if([...document.querySelectorAll('.atlas')].every(img=>img.naturalWidth)){dressWorld();newbridge();costumes();lakeArt(land.getContext("2d"),1428,192,238,157)}
+ if([...document.querySelectorAll('.atlas')].every(img=>img.naturalWidth)){dressWorld();newbridge();costumes();softenAnne();lakeArt(land.getContext("2d"),1428,192,238,157)}
  if(inTown()){if(!townClear(s.x,s.y)){s.x=1740;s.y=489};walkVillage(0)}
  $('help').hidden=!!(s.stage||s.coast||opening())
  if(!preview){s.started23=true;save()}

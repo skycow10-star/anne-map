@@ -1,7 +1,7 @@
 /* A sheet of apple-blossom paper, with its illustrated edges kept out of the text. */
 :root{--leafPaper:url(paper.png);--bark:#664231;--lakeInk:#32594b;--thread:#a67a4659}
 body #journal,body #logBook,body #thought,body #offer:not(.onPath),body #play[class="sheet"],body #play.sheet.forecast{
- background:var(--leafPaper) center/100% 100% no-repeat,#fff4de;border:1px solid #e1bc8c;border-radius:13px 24px 13px 24px;color:var(--bark);box-shadow:0 12px 42px #23241966,0 0 0 3px #fff3da69;scrollbar-width:thin}
+ background:var(--leafPaper,linear-gradient(#fff8eb,#ffefd6)) center/100% 100% no-repeat,#fff4de;border:1px solid #e1bc8c;border-radius:13px 24px 13px 24px;color:var(--bark);box-shadow:0 12px 42px #23241966,0 0 0 3px #fff3da69;scrollbar-width:thin}
 body #journal::before,body #offer:before,body #play[class="sheet"]:before,body #play.forecast:before,body #logBook:before,body #thought:before{display:none}
 body #journal{max-height:92dvh;width:min(93vw,540px)}
 body #journal header{display:block;background:none;text-align:center;padding:35px 10px 4px}
@@ -39,10 +39,10 @@ body #play[class="sheet"] #springOpts button small,body #play.forecast #springOp
 #play.forecast button[data-sky="비"]:before{content:'☂';color:#4a6a86;background:radial-gradient(ellipse,#afc9dcaa,transparent 72%)}
 #play.forecast button[data-sky="꽃바람"]:before{content:'❀';color:#b85458;background:radial-gradient(ellipse,#ffaaac65,transparent 72%)}
 #play.forecast button[data-sky="이슬"]:before{content:'♧';color:#587a49;background:radial-gradient(ellipse,#b0cda578,transparent 72%)}
-body #talk:not([hidden]),body.coasting #talk:not([hidden]){background:linear-gradient(90deg,#fff5dff5 0%,#fff6e6ce 57%,#fff5de4d),var(--leafPaper) right top/100% 208% no-repeat;border:1px solid #d8b686;border-radius:20px 12px 21px 12px;box-shadow:0 2px 4px #4a2c2266,0 0 0 2px #fff1cd70}
+body #talk:not([hidden]),body.coasting #talk:not([hidden]){background:linear-gradient(90deg,#fff5dff5 0%,#fff6e6ce 57%,#fff5de4d),var(--leafPaper,linear-gradient(#fff8eb,#ffefd6)) right top/100% 208% no-repeat;border:1px solid #d8b686;border-radius:20px 12px 21px 12px;box-shadow:0 2px 4px #4a2c2266,0 0 0 2px #fff1cd70}
 body #talk #who{font-family:Book,serif;font-weight:700;letter-spacing:.045em}
 body #talk #words{color:#3c2820;text-shadow:0 0 4px #fff8e6}
-body #play.nb.today{background:var(--leafPaper) center/100% 100% no-repeat}
+body #play.nb.today{background:var(--leafPaper,linear-gradient(#fff8eb,#ffefd6)) center/100% 100% no-repeat}
 #play.nb.today .leafHead{background:none;color:#693e2c;text-align:center;height:98px;padding-top:33px;text-shadow:0 1px 3px white}
 #play.nb.today .leafHead .mini,#play.nb.today .leafHead:after{display:none}
 #play.nb.today .leafRow,#play.nb.today .leafNav button{font-family:Book,serif}
@@ -55,7 +55,7 @@ body #play.nb.today{background:var(--leafPaper) center/100% 100% no-repeat}
 body #offer.onPath[open]{display:block;text-align:center}
 .fieldLine,body #offer.onPath #offerTitle{background:#244839f2;color:#fff4da;font:600 15px/1.45 Book,serif;box-shadow:0 2px 5px #54391d42;padding:7px 14px;border-radius:15px;word-break:keep-all;display:flex;align-items:center;justify-content:center;gap:8px}
 .fieldButtons,body #offer.onPath #acts{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
-.fieldStrip button,body #offer.onPath button{font:600 15px Book,serif;background:#fff4db var(--leafPaper) center/100% 400%;color:#693c2b;border-radius:22px 18px 22px 18px;box-shadow:0 2px 4px #43311855;min-height:44px;min-width:42px;margin:0;border:1px solid #c9a270;padding:8px 13px}
+.fieldStrip button,body #offer.onPath button{font:600 15px Book,serif;background:#fff4db var(--leafPaper,linear-gradient(#fff8eb,#ffefd6)) center/100% 400%;color:#693c2b;border-radius:22px 18px 22px 18px;box-shadow:0 2px 4px #43311855;min-height:44px;min-width:42px;margin:0;border:1px solid #c9a270;padding:8px 13px}
 body #offer.onPath #backOut{margin:4px;font-size:13px}
 .fieldPic{display:inline-block;width:59px;height:39px;background-size:200% 200%;border-radius:6px}
 @media(max-height:500px){
@@ -68,7 +68,7 @@ body #offer.onPath #backOut{margin:4px;font-size:13px}
  .fieldStrip button{padding:5px 12px}
 }
 
-body #play.nb.weatherPage{padding:60px 25px 68px;background:var(--leafPaper) center/100% 100%;text-align:center;color:#693c29;font:16px Book,serif}
+body #play.nb.weatherPage{padding:60px 25px 68px;background:var(--leafPaper,linear-gradient(#fff8eb,#ffefd6)) center/100% 100%;text-align:center;color:#693c29;font:16px Book,serif}
 #play.nb.weatherPage p{font:15px/1.6 Book,serif;word-break:keep-all}
 #play.nb.weatherPage .skyLeaf{display:grid;grid-template-columns:60px 1fr;gap:4px 10px;padding:14px 0;text-align:left;border-top:1px dashed var(--thread);background:#fff8e486}
 .skyLeaf span{grid-row:1/3;align-self:center;font:36px/1.5 Book,serif;color:#ae672b;background:radial-gradient(#ffd3506b,transparent 70%);text-align:center}

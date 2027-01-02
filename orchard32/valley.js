@@ -219,7 +219,7 @@ function villageGround(){
     [413,494,134,142,[33,10,469,491],87],[138,555,141,115,[8,580,500,413],58],
     [117,355,140,117,[517,76,498,425],65],[912,552,121,137,[537,526,455,490],84],
     [603,705,70,66,[16,1071,477,454],0]
-   ])layer(x,y,cutArt('marketSprites',rect,w,h),depth,!depth)
+   ]){layer(x,y,cutArt('marketSprites',rect,w,h),depth,!depth);valleyLayers.at(-1).house34=!!depth}
   const rail=props.find(o=>o.img.height===29&&o.img.width>155)
   for(const key of ['home','rachel','barry','school','church','store']){
    const [x,y]=hamlet[key],i=Object.keys(hamlet).indexOf(key)
@@ -228,12 +228,12 @@ function villageGround(){
     field(x+93*j,y-3,42,13,109)
     if(rail&&i!==5)c.drawImage(rail.img,x+(j===1?114:-194),y-30,80,23)
    }
-   layer(x,y-10,atlas(i,size),size*.61)
+   layer(x,y-10,atlas(i,size),size*.61);valleyLayers.at(-1).house34=true
   }
   const woods=props.filter(p=>p.kind!=null)
   function treeAt(x,y,i){
    const img=i===-1?pick(woods).img:atlas(i,pick([112,128,148,158]))
-   layer(x,y,img)
+   layer(x,y,img);valleyLayers.at(-1).foliage=i
   }
   for(let x=0;x<w;x+=52){treeAt(x,106+R(60),7);treeAt(x+20,1024+R(65),-1)}
   for(let y=170;y<1050;y+=69){treeAt(15,y,-1);treeAt(2170,y,7)}

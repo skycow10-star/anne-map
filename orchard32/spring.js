@@ -111,7 +111,7 @@ function waypost(){
 }
 // Render the same Anne as the map, with both hands free and the basket in front.
 function petalScene(farm){
- if(farm&&!farmGround)buildFarm()
+ if(farm&&(!farmGround||farmSeason!==quarter()))buildFarm()
  const trees=props.filter(o=>o.kind===3)
  return make(480,320,0,0,()=>{
   if(farm){

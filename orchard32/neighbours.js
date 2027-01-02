@@ -154,8 +154,8 @@ function roadside(dt){
 }
 function seasonalArt(){
  const b=townBook().neighbours
- if(!b||s.quest)return
- const planted=b.thanks.window
+ if(s.quest)return
+ const planted=b?.thanks.window
  if(planted&&life().day>planted.day&&quarter()!==3){
   for(let i=0;i<16;i++){
    const x=planted.i?1350+(i%2?67:-67)+Math.sin(i*5)*10:1350+(i%2?1:-1)*(50+Math.floor(i/2)*6)
@@ -193,12 +193,15 @@ function seasonalArt(){
   }
   c.restore()
  }
+ seasonBreeze()
+}
+function seasonBreeze(){
  if(reduced.matches||rainToday())return
  const q=quarter()
  if(q===1)return
  for(let i=0;i<20;i++){
   const x=camX+(i*71+Math.sin(elapsed+i)*7+vw)%vw,y=camY+(i*57+elapsed*(7+i%6))%vh
-  if(q===3)oval(x,y,1,1,'#fffaf0bb')
+  if(q===3)oval(x,y,i%3?1:1.5,1,'#fffaf0db')
   else box(x,y,3,1+Math.cos(elapsed+i),q?'#da793cb3':'#ffc8c8df')
  }
 }
@@ -222,22 +225,26 @@ function chanceGreeting(t){
 
 // Recolour only visible ground tiles. Keep water, fences and bridges legible.
 const seasonTiles=new Map()
-function paintQuarter(){
+function paintQuarter(farm=false){
+ const source=farm?farmGround:valleyLand,offset=farm?0:west
  const q=quarter()
- if(s.quest||q<2){stamp(valleyLand,-west,0);return}
+ if(q<2){stamp(source,-offset,0);return}
  const size=384
  for(let y=Math.floor(camY/size)*size;y<=camY+vh;y+=size){
-  for(let x=Math.floor((camX+west)/size)*size;x<=camX+west+vw;x+=size){
-   const key=q+'/'+x+'/'+y
+  for(let x=Math.floor((camX+offset)/size)*size;x<=camX+offset+vw;x+=size){
+   const key=Number(farm)+'/'+q+'/'+x+'/'+y
    let tile=seasonTiles.get(key)
    if(!tile){
     tile=sheet(size,size)
     const ctx=tile.getContext('2d')
-    ctx.drawImage(valleyLand,-x,-y)
+    ctx.drawImage(source,-x,-y)
     try{
      const pixels=ctx.getImageData(0,0,size,size),data=pixels.data
      for(let i=0;i<data.length;i+=4){
       const r=data[i],g=data[i+1],b=data[i+2]
+      if(q===3&&((r===255&&g>=220&&b>=100)||(r===255&&g===167&&b===162)||(r===228&&g===192&&b===239)||(r===255&&g===172&&b===69))){
+       data[i]=220;data[i+1]=233;data[i+2]=242;continue
+      }
       if(g<b+14||r>g+18||g<65)continue
       if(q===3){
        const v=cap(135+g*.55,166,250)
@@ -255,7 +262,7 @@ function paintQuarter(){
     if(seasonTiles.size>=32)seasonTiles.delete(seasonTiles.keys().next().value)
     seasonTiles.set(key,tile)
    }
-   stamp(tile,x-west,y)
+   stamp(tile,x-offset,y)
   }
  }
 }

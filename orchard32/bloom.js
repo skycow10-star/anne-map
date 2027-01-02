@@ -22,7 +22,7 @@ function dressWorld(){
   const house=buildings.get(x)
   if(house&&[589,574,573].includes(y)){
    const [rect,w,h]=house
-   o.img=cutArt('cottages',rect,w,h)
+   o.house34=true;o.img=cutArt('cottages',rect,w,h)
    oval(x+3,y-2,w*.49,8,'#38223450')
   }else{
    const alley=x>830&&x<1210

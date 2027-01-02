@@ -1,0 +1,51 @@
+/* Watercolour margins and seasonal ink for the playable map. */
+body{--ink34:#385a47;--tint34:#d69a85;--shadow34:0 3px 9px #472c2244, inset 0 0 0 1px #fffbecaa}
+body[data-quarter="1"]{--ink34:#265953;--tint34:#bca267}
+body[data-quarter="2"]{--ink34:#85442a;--tint34:#c18d50}
+body[data-quarter="3"]{--ink34:#374f68;--tint34:#93a8bb}
+body #hud,body #actions,body #wander,body #go:not(.boarding),body #dream,body #fieldExtra{
+ background:linear-gradient(98deg,#fff7e482,#fffaeddb 60%),var(--leafPaper,linear-gradient(#fff6e5,#ffefd6)) center 5%/100% 320%,#fff6e5;
+ color:var(--ink34);box-shadow:var(--shadow34);border:1px solid #b4906677}
+body #hud{border-radius:33px 16px 25px 29px;padding-right:17px}
+body #hud #place{color:var(--ink34);font:700 17px/1.4 Book,serif}
+body #hud #clockFace,body #hud.farmclock #timeLeft,body #hud #goal{color:#764633;font-size:12px;letter-spacing:-.025em}
+body #hud:before{box-shadow:0 0 0 1px var(--tint34),0 0 0 3px #fff6df;left:8px}
+body #actions{gap:0;padding:1px 3px;border-radius:13px 24px 15px 21px;background-position:center,center 55%}
+body #actions button{color:var(--ink34);background:none;border:0;box-shadow:none;border-radius:15px;font:700 15px Book,serif;min-width:44px;padding:0 8px}
+body #actions button+button{position:relative}
+body #actions #map:before,body #actions #wishes:not([hidden])+#music:before{content:'';position:absolute;top:27%;bottom:27%;left:0;border-left:1px solid var(--thread)}
+body #actions #music{font:22px Book,serif}
+body #actions #music[aria-pressed=true]{color:#a44834;background:#ecb27636}
+body #go:not(.boarding),body #fieldExtra,body #wander,body #dream{border-radius:23px 14px 25px 16px;min-height:44px;background-position:center,center 51%;font:700 15px Book,serif}
+body #go:not(.boarding){background:linear-gradient(110deg,#fff7dc12,#fff0b000),var(--ink34);color:#fff8e7;border-color:#f4deb6;box-shadow:0 3px 10px #3d291950,inset 0 0 0 3px var(--ink34),inset 0 0 0 4px #fff2cb55;padding:10px 21px;font-size:17px}
+body #go.paired:not(.boarding){font-size:15px;padding:8px 12px}
+body #passingThought{background:linear-gradient(#fff9eae6,#fff7e5e6),var(--leafPaper,linear-gradient(#fff6e5,#ffefd6)) center/cover;border:1px solid var(--tint34)}
+body #passingThought b,body #talk #who{color:var(--ink34)}
+body #play.nb.today .leafRow.highlight{color:var(--ink34);border-color:var(--tint34)}
+body #actions button:active,body #wander:active{background-color:#eddbbf}
+@media(max-width:540px){
+ body #hud.farmclock{max-width:calc(100vw - 175px);padding-right:10px}
+ body #hud.farmclock #clockFace{flex-wrap:wrap;gap:1px 5px;line-height:1.25}
+ body #hud.farmclock #timeLeft,body #hud.farmclock #clockFace{font-size:11px}
+ body #hud #place{font-size:15px}
+ body #hud.farmclock:has(#timeLeft:not([hidden])){padding-left:54px}
+ body #actions button{font-size:14px;padding:0 6px}
+ body #go:not(.boarding):not(.paired){max-width:calc(100vw - 128px);white-space:normal;padding:9px 14px;font-size:16px}
+}
+@media(max-width:390px){
+ body #hud.farmclock:has(#timeLeft:not([hidden])){padding-left:11px}
+ body #hud.farmclock:before{display:none}
+ body #hud #place{font-size:14px}
+}
+@media(max-height:460px){
+ body #hud{min-height:50px;padding-top:4px;padding-bottom:4px}
+ body #hud #place{font-size:15px}
+}
+
+body #actions #wishes:not(.pinned){color:var(--ink34)}
+body #hud.farmclock #clockFace{gap:2px 6px}
+body #hud.farmclock #timeLeft{font-weight:600}
+@media(min-width:365px) and (max-width:390px){
+ body #hud.farmclock:has(#timeLeft:not([hidden])){padding-left:52px}
+ body #hud.farmclock:before{display:block}
+}

@@ -105,12 +105,14 @@ function library(){
 const periods=['아침','한낮','노을','밤']
 function clockUI(){
  const field=farmReady()
+ const seasonInk=String(field?quarter():0)
+ if(document.body.dataset.quarter!==seasonInk)document.body.dataset.quarter=seasonInk
  const phase=field?life().time:opening()?s.intro?2:1:s.coast?s.coast.index===8?2:1:s.visitDone?(s.settled?life().time:s.newHome<3?3:s.newHome<5?0:1):s.home>=5?s.home>=10?1:0:s.home?3:2
  const title=field?life().day+'일째 · '+farmClock():periods[phase]
  label('timeName',title)
  $('timeIcon').dataset.phase=phase
  $('timeLeft').hidden=!field
- if(field){label('timeLeft',weather(life().day));$('hud').dataset.rain=rainToday()?'yes':'no'}
+ if(field){label('timeLeft',skyCaption());$('hud').dataset.rain=rainToday()?'yes':'no'}
  $('hud').classList.toggle('farmclock',field)
  $('hud').title=field?'내 하루 · 날씨와 잠자리':'목적지 안내'
 }

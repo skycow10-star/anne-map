@@ -78,7 +78,7 @@ function leaveFarm(){
  toast('산책을 시작한 곳으로 돌아왔어요')
 }
 $('farm').onclick=()=>s.returnTo?leaveFarm():enterFarm()
-let farmGround
+let farmSeason=-1,farmGround
 const grove=[[505,186],[608,181],[715,186],[816,183],[515,263],[696,240],[805,262],[518,337],[711,333],[814,341]]
 const appleStops=grove.map(([x,y])=>[x,y+14,'사과나무','apple'])
 const orchardTrees=[...grove,[149,453],[351,466]]
@@ -126,6 +126,7 @@ function barn(){
  }
 }
 function buildFarm(){
+ farmSeason=quarter()
  const oldSeed=seed;seed=731
  farmGround=make(farmW,farmH,0,0,()=>{
   box(0,0,farmW,farmH,'#a1b355')
@@ -150,23 +151,17 @@ function buildFarm(){
   const trees=props.filter(o=>o.kind!=null)
   for(let y of [96,154,728,776])for(let x=0;x<1030;x+=57){
    if(y>700&&x>379&&x<555)continue
-   const o=pick(trees);stamp(o.img,x-o.ax,y-o.ay)
+   const o=pick(trees);stamp(dressedLayer(o).img,x-o.ax,y-o.ay)
   }
   for(let y=222;y<650;y+=62)for(let x of [18,951]){
-   let o=pick(trees);stamp(o.img,x-o.ax,y-o.ay)
+   let o=pick(trees);stamp(dressedLayer(o).img,x-o.ax,y-o.ay)
   }
   const rail=props.find(o=>o.img.height===29&&o.img.width>155)
   if(rail)for(let x of [76,244,521,689])stamp(rail.img,x,631)
-  wrap(215,252,barn)
-  wrap(440,345,()=>{
-   oval(6,1,23,6,shadow)
-   panel(-16,-14,33,15,'#938772')
-   for(let i=-14;i<0;i+=5)for(let j=-15;j<12;j+=8)box(j,i,7,4,'#c2af93')
-   oval(0,-14,17,6,'#e2c799');oval(0,-14,13,4,'#344950')
-   for(let x of [-14,12])box(x,-40,3,26,mahogany)
-   for(let i=0;i<16;i++)box(-10-i,-53+i,21+i*2,1,i%4?'#42675a':'#234538')
-   box(0,-37,1,19,oak)
-  })
+  stamp(yearArt(false,202,163),114,93)
+  const well=$('yearWell'),size=well.naturalWidth/2
+  oval(441,342,27,7,shadow)
+  c.drawImage(well,(farmSeason%2)*size,Math.floor(farmSeason/2)*size,size,size,406,278,68,68)
   for(const [x,y] of grove){
    oval(x,y,43,9,'#40522444')
    for(let i=0;i<39;i++)box(x+R(76)-38,y+R(20)-10,2,1,pick(['#fffcee','#ffdad1','#fad1b1']))
@@ -354,14 +349,14 @@ function bagPage(){
  }
 }
 function farmDraw(){
- if(!farmGround)buildFarm()
+ if(!farmGround||farmSeason!==quarter())buildFarm()
  // Crossing the garden boundary changes tools only, never the camera target.
  const looking=dreaming()&&wonder>=0&&!talk.hidden
  const aim=looking?dreamBounds(wonder):[s.x,s.y,0]
  const above=looking?Math.min(s.y-vh*.53,aim[1]-aim[2]*.5-9):s.y-vh*.53
  const dy=looking?Math.max(above,s.y-safeFoot(vh)+6):s.y-safeFoot(vh*.53)
  trackCamera('farm',edgePan((s.x+aim[0])*.5-vw*.5,farmW-vw,vw),edgePan(dy,farmH-vh,vh))
- c=view;c.save();c.translate(-camX,-camY);stamp(farmGround,0,0)
+ c=view;c.save();c.translate(-camX,-camY);paintQuarter(true)
  paintPlots()
  const list=[]
  function addActor(x,y,fn){list.push({x,y,fn})}
@@ -373,10 +368,10 @@ function farmDraw(){
  addActor(pasture.mare.x,pasture.mare.y,drawMare)
  const trees=props.filter(o=>o.kind===3)
  for(const [x,y] of orchardTrees){
-  const o=x>460?fruitTree(x,y):trees[x%trees.length]
+  const o=x>460?fruitTree(x,y):dressedLayer(trees[x%trees.length])
   list.push({...o,x,y})
  }
- addActor(752,261,()=>stamp(pipTile(2,63),-31,-55))
+ addActor(752,261,()=>stamp(tintScenery(pipTile(2,63),false,quarter()),-31,-55))
  residents.forEach((n,i)=>addActor(n[0],n[1],()=>{
   const facing=n.walking?n.face:s.x<n[0]?3:1
   drawWalker(n,n[0]-Math.round(n[0]),n[1]-Math.round(n[1]),!!i,facing,true)
@@ -390,7 +385,7 @@ function farmDraw(){
   else if(o.fn)wrap(o.x,o.y,o.fn)
   else scenery(o,[[s.x,s.y,49],[pasture.mare.x,pasture.mare.y,51],[pasture.hen.x,pasture.hen.y,26],...residents.map(n=>[n[0],n[1],49])])
  }
- drawFeed();appleBlossoms();gardenFX();mementoArt();drawFieldResult()
+ drawFeed();if(quarter()===0&&!rainToday())appleBlossoms();gardenFX();mementoArt();drawFieldResult()
  const hour=life().time
  box(camX,camY,vw,vh,['#ffde9014','#fff08309','#ef752c42','#17214c93'][hour])
  if(hour>=2){
@@ -398,14 +393,16 @@ function farmDraw(){
   glow(216,220,74,.65);glow(440,316,35,.4)
   for(let j=0;j<36;j++)glow((j*97)%940,200+(j*47)%400+Math.sin(j+elapsed)*6,5,.48+Math.sin(elapsed*2+j)*.24)
  }
- drawWeather()
+ if(quarter()===3)box(camX,camY,vw,vh,"#b8d8ff21")
+ if(quarter()===0||rainToday()||weather(life().day)!=="꽃바람")drawWeather()
+ seasonBreeze()
  stars()
  if(path.length)oval(...path[0],5,3,cream)
 
  c.restore()
 }
 function farmMap(ctx){
- if(!farmGround)buildFarm()
+ if(!farmGround||farmSeason!==quarter())buildFarm()
  ctx.drawImage(farmGround,0,0,620,253)
  ctx.font='bold 19px Book';ctx.textAlign='center'
  for(let [x,y,name] of stops){
