@@ -177,10 +177,11 @@ for(const b of journal.querySelectorAll('[data-page]'))b.onclick=()=>switchPage(
 function preferences(){
  document.body.classList.toggle('large',!!s.large)
  fitWidth=0
- label('thoughtSwitch',s.wishes?.quiet?'혼잣말 켜기':'혼잣말 끄기')
- label('guide',s.guide?'길 안내 끄기':'길 안내 · 자동 이동 켜기')
- label('size',s.large?'기본 글자로':'글자 크게')
- label('effects',s.effects?'효과음 끄기':'효과음 켜기')
+ for(const [id,name,active] of [['thoughtSwitch','앤의 혼잣말',!s.wishes?.quiet],['guide','길 안내',s.guide],['size','큰 글씨',s.large],['effects','효과음',s.effects]]){
+  label(id,name)
+  $(id).setAttribute('aria-pressed',String(!!active))
+  $(id).dataset.state=active?'켜짐':'꺼짐'
+ }
 }
 let audioContext
 function chime(hz=680){

@@ -107,8 +107,11 @@ function townUI(){
   const caption=focus===hamlet.school&&teacherHere()?'스테이시 선생님':!q&&s.arc?.study&&['spring','meadow'].includes(focus.id)?'가만히 들여다보기':focus[3]==='wild'?focus[2]:focus===goal?'이야기 계속':focus.actor!=null?focus[2]:({home:'집에 들어가기',farm:'농장으로',store:'잡화점 둘러보기'})[focus.id]||localName(focus.id)
   label('go',caption+'　›')
  }
+ syncLook()
 }
 function townTarget(x,y){
+ if(!s.quest&&life().together&&townBook().walks?.mail&&dist(x,y,742,763)<26)return hamlet.wharf
+ const site=siteAt(x,y);if(site)return hamlet[site]
  const bloom=flowerHit('town',x,y)
  if(bloom)return bloom
  const p=villagers().find(a=>Math.abs(a[0]-x)<21&&y>a[1]-77&&y<a[1]+9)
@@ -119,12 +122,13 @@ function townTarget(x,y){
 function greetLocal(t,alone=false){
  if(t.actor===0&&!s.quest&&!alone){
   if(life().together)return offer('다이애나와 나란히',[
+   ...trailRows().filter(([name])=>['비밀 우체국','꽃관 두 개'].includes(name)).map(([name,,fn])=>[name==='비밀 우체국'&&ramble().mail?'답장 찾으러 가기':name,fn]),
    ['이곳 이야기',()=>speak([['다이애나',friendComment()]])],
    ['다음에 또 만나',()=>{t.waiting=true;delete life().together;speak([['다이애나','난 여기서 조금 더 머물다 갈게. 내일 또 보자, 앤!']])}]])
   return offer('다이애나',[
    ['같이 산책할래?',()=>{
     life().together={x:t[0],y:t[1],route:[[s.x,s.y]]}
-    speak([['다이애나','좋아! 네가 앞장서. 오늘은 어디에 이름을 붙여 줄까?']])
+    speak([['다이애나',walkInvite()]])
    }],
    ['잠깐 이야기하기',()=>greetLocal(t,true)]])
  }
@@ -157,7 +161,7 @@ function nameWalk(id){
  }
  const sky=weather(life().day)
  const phrase=sky==='비'?'빗방울이 나뭇잎을 건드릴 때마다 다른 소리가 나.':life().time===3?'어둠 속에선 귀가 눈보다 먼저 이 길을 알아봐.':sky==='꽃바람'?'꽃잎 하나가 내 손바닥에 살며시 내려앉았어.':line
- speak([['앤',phrase]],()=>springPanel(book.names[id]||'나만의 이름을 붙여 볼까?',hamlet[id][2],[ [a,'',()=>recordName(a)],[b,'',()=>recordName(b)],['직접 짓기','열두 글자까지',custom],['그냥 걷기','지금 이름 그대로',()=>{}] ]))
+ speak([['앤',phrase]],()=>offer(book.names[id]||'나만의 이름을 붙여 볼까?',[[a,()=>recordName(a)],[b,()=>recordName(b)],['직접 짓기',custom]]))
 }
 function whisperWood(){
  const book=townBook(),l=life()
@@ -240,6 +244,7 @@ function townDraw(){
  const px=edgePan(s.x+west-vw*.5,mapWidth-vw,vw)-west,py=edgePan(s.y-safeFoot(vh*.55),mapHeight-vh,vh)
  trackCamera('avonlea',px,py)
  c=view;c.save();c.translate(-camX,-camY);stamp(valleyLand,-west,0)
+ paintObservationSites()
  const group=villagers(),masks=[[s.x,s.y,45],...group.map(([x,y])=>[x,y,38])]
  const visible=valleyLayers.filter(o=>o.x>camX-150&&o.x<camX+vw+150&&o.y>=camY-10&&o.y<camY+vh+235)
  const b=townBook()
@@ -291,7 +296,7 @@ function townDraw(){
   for(let i=0;i<path.length;i+=4)oval(path[i][0],path[i][1],2,1,'#fff9bdcc')
   oval(...path[0],5,3,cream)
  }
- drawFieldResult()
+ walkEffects();drawFieldResult()
  const dst=s.quest?.road
  if(dst&&talk.hidden)marker(hamlet[dst][0],hamlet[dst][1]-34,false)
  c.restore()

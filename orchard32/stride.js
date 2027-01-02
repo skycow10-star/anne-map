@@ -195,11 +195,12 @@ function walkingAnne(dir,g,bend){
  }
  const pet=s.returnTo&&side&&!moving&&!dreaming()&&
   [pasture.mare,pasture.hen].find(a=>a.near&&a.contact>0&&(a.x-s.x)*mirror>0)
- const reach=pet?easeShot(Math.min(2.1-pet.contact,pet.contact)/.39):0
- const tending=workPose()+reach*(pet?.id==='hen'?.99:.26)
- c.translate(bodyX,top-rise+3*tending)
+ const gather=side?harvestBend():0
+ const reach=pet&&!gather?easeShot(Math.min(2.1-pet.contact,pet.contact)/.39):0
+ const tending=(chore?.task==='pick'?0:workPose())+reach*(pet?.id==='hen'?.99:.26)
+ c.translate(bodyX+2*gather,top-rise+3*tending+8*gather)
  c.translate(0,29)
- if(side)c.rotate(lead*(.094*run+.024*brake)+.015*idle.shift+.43*tending)
+ if(side)c.rotate(lead*(.094*run+.024*brake)+.015*idle.shift+.43*tending+.69*gather)
  c.scale(1,1+.014*idle.breath)
  c.translate(0,-29)
  c.scale(.5,.5);c.translate(-rig.frame.width/2,0)
@@ -208,15 +209,18 @@ function walkingAnne(dir,g,bend){
  }
  const nearSwing=-mirror*swing
  const lag=(g.side*Math.cos(pi*g.t-.43))*g.weight*(1-easeShot(g.rest/.26))
- if(side)joint(rig.far,49,40,-nearSwing*(.36+.23*run),4,0)
+ if(side)joint(rig.far,49,40,-nearSwing*(.36+.23*run)-.83*gather,4,0)
  const width=rig.frame.width
  // Keep the head steady over the loaded foot while the shoulders counter-rotate.
  c.save()
  c.translate(width/2,34)
- c.rotate((side?.014*roll:.027*roll*g.uy)-.088*idle.look+.04*bend+.022*brake)
+ c.rotate((side?.014*roll:.027*roll*g.uy)-.088*idle.look+.04*bend-.17*gather+.022*brake)
  c.drawImage(rig.torso,0,0,width,35,-width/2,-34,width,35)
  c.restore()
  c.drawImage(rig.torso,0,34,width,22,0,34,width,22)
+ // Let the skirt settle over bent knees while the torso leans from the waist.
+ c.save()
+ if(gather){c.translate(width/2,56);c.rotate(-.69*gather);c.scale(1+.19*gather,1-.32*gather);c.translate(-width/2,-56)}
  // Cloth lags the thighs, flaring slightly when the legs separate.
  for(let y=56;y<rig.hem;y+=2){
   const k=(y-56)/(rig.hem-56)
@@ -231,18 +235,19 @@ function walkingAnne(dir,g,bend){
    }
   }else c.drawImage(rig.torso,0,y,width,2,shift-flare,y,w,2)
  }
+ c.restore()
  for(const [edge,sign,sleeve] of rig.sleeves){
   const depth=sign*swing*(back?-1:1)
   joint(sleeve,edge,43,sign*(-.035-.069*depth),0,depth*(1.43+run)-(bag&&sign===(back?1:-1)?2*idle.adjust:0))
  }
  if(side){
-  const angle=nearSwing*((bag?.235:.34)+.16*run)-.16*idle.adjust-.9*tending-(pet?.id==='mare'?.81*reach:0)
+  const angle=nearSwing*((bag?.235:.34)+.16*run)-.16*idle.adjust-.9*tending-1.21*gather-(pet?.id==='mare'?.81*reach:0)
   if(bag)joint(rig.caseArt,48,74,-(.13+.06*run)*lag*mirror-.05*idle.adjust,-Math.sin(angle)*34,34*(Math.cos(angle)-1))
-  joint(rig.arm,49,40,angle)
+  joint(rig.arm,49,40,angle,3*gather,4*gather)
  }else if(bag){
   joint(rig.caseArt,back?66:34,72,(back?-1:1)*(.055*lag+.035*roll),-.9*swing,-swing*1.4-2*idle.adjust)
  }
- for(const [x,y,lock] of rig.braids)joint(lock,x,y,(side?.046*power+.03*nearSwing+.115*run:.054*roll+.024*swing)+.026*idle.shift-.046*brake)
+ for(const [x,y,lock] of rig.braids)joint(lock,x,y,(side?.046*power+.03*nearSwing+.115*run:.054*roll+.024*swing)+.026*idle.shift-.046*brake-.5*gather)
  c.restore()
 }
 

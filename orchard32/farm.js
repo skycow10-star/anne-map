@@ -284,6 +284,7 @@ function pack(id){
 }
 function offer(title,choices){
  stop()
+ if(looking)leaveLook()
  const d=$('offer')
  label('offerTitle',title)
  $('acts').replaceChildren()
@@ -292,8 +293,14 @@ function offer(title,choices){
   btn.onclick=()=>{d.close();fn()}
   $('acts').append(btn)
  }
- d.showModal()
+ d.classList.toggle('onPath',farmReady()&&!s.quest&&choices.length<=4)
+ if(d.classList.contains('onPath'))d.show()
+ else d.showModal()
 }
+document.addEventListener('pointerdown',e=>{
+ const d=$('offer')
+ if(d.open&&d.classList.contains('onPath')&&!d.contains(e.target))d.close()
+},true)
 $('backOut').onclick=()=>$('offer').close()
 function farmExplore(t,skipStory=false){
  const id=t[3],l=life(),bag=l.bag

@@ -34,7 +34,7 @@ function filmControls(){
  describe('pauseFilm',film?.paused?'재생':'일시정지')
  describe('skipFilm',film?.replay?'다시 보기 닫기':'건너뛰기')
  describe('autoRead',s.readManually?'자동 읽기로 변경':'수동 읽기로 변경')
- label('reading',s.readManually?'장면 읽기 · 수동':'장면 읽기 · 자동')
+ label('reading','장면 읽기');$('reading').dataset.state=s.readManually?'한 줄씩':'자동';$('reading').setAttribute('aria-pressed',String(!s.readManually))
 }
 function showFilmTools(open){
  $('filmTools').hidden=!open

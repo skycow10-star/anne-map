@@ -61,6 +61,7 @@ function sideNote(){
  if(next===39)return '학교에 가서 아이들과 첫 수업을 해 볼까?'
  if(next>=25&&next<=32&&!k.lesson)return a.study?(a.study==='blank'?'샘이나 토끼풀 언덕엔 무엇이 있을까?':'공책을 들고 학교에 가야지.'):'학교에 들러 관찰 공책을 받아 볼까?'
  if(a.parcel&&!k.errand&&next<34)return '찬송가 책을 교회에 돌려드려야지.'
+ if(life().together&&townBook().walks?.mail)return '호숫가로 답장이 왔을까?'
  if(life().together&&!k.bridge)return '다이애나랑 연인의 오솔길까지 가 볼까?'
  if(!k.bouquet&&next<34&&!thread('give')&&!wishState().memories.give)return a.flowers?'들판에서 데이지를 꺾어 마릴라께 가져가야지.':'마릴라가 빈 꽃병을 자꾸 바라보시네.'
  return season().hint
@@ -100,7 +101,7 @@ function neighbourhood(id){
  }
  if(next>=25&&next<=32&&!k.lesson){
   if(id==='school'&&!a.study){
-   a.study='blank';save();speak([['스테이시 선생님','나무요정의 샘이나 토끼풀 언덕에서 눈에 띄는 것 하나만 공책에 담아 올래요? 두 사람이 똑같은 걸 볼 필요는 없답니다.']],()=>bookPage());return true
+   a.study='blank';save();speak([['스테이시 선생님','나무요정의 샘이나 토끼풀 언덕에서 눈에 띄는 것 하나만 공책에 담아 올래요? 두 사람이 똑같은 걸 볼 필요는 없답니다.']],()=>openLandscape('school'));return true
   }
   if(id==='school'&&a.study&&a.study!=='blank'){
    submitPage();return true
@@ -109,16 +110,13 @@ function neighbourhood(id){
  if(['spring','meadow'].includes(id)&&a.study&&next>=25){
   openLandscape(id);return true
  }
- if(id==='bridge'&&life().together&&!k.bridge&&next>=13&&![17,18].includes(next)){
-  rememberDay('bridge');save();speak([['다이애나','앤, 여긴 우리 둘이서만 아는 비밀 우체국이야.'],['앤','그럼 나뭇잎이 편지고 물결은 우편마차겠네!']]);return true
- }
  if(id==='post'&&next>=22&&next<34&&!k.errand&&!a.parcel){
   a.parcel=true;save();speak([['린드 부인','마침 잘 만났구나. 교회에 갈 일이 있으면 이 찬송가 책을 돌려주겠니?']]);return true
  }
  if(id==='church'&&a.parcel&&!k.errand&&next<34){
   rememberDay('errand');save();speak([['앨런 부인','책갈피가 그대로네. 다음 주엔 이 곡을 함께 불러요, 앤.']]);return true
  }
- return false
+ return walkingQuest(id)
 }
 function afterword(freeze=false){
  const {a}=season(),k=a.kept
@@ -139,7 +137,7 @@ function calendarRows(){
  const {a,next,hint}=season(),k=a.kept
  if(next===39)return [['그해 가을','후일담 다시 듣기',afterword],['첫 교실',sideNote(),()=>schoolWalk('school')]]
  const rows=[]
- if(a.flowers&&!k.bouquet&&next<34)rows.push(['꽃병에 비친 두 송이','들판의 데이지를 우리 집 마릴라께',()=>schoolWalk('meadow')])
+ if(a.flowers&&!k.bouquet&&next<34)rows.push(['꽃병에 비친 두 송이','들판의 데이지를 우리 집 마릴라께',life().bag.daisy?()=>schoolWalk('home'):seekFlowers])
  if(a.parcel&&!k.errand&&next<34)rows.push(['빌려 온 찬송가','교회에 책 돌려드리기',()=>schoolWalk('church')])
  return rows
 }

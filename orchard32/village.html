@@ -245,10 +245,10 @@ body:not(.gardening):has(#go:not([hidden])) #toast{bottom:calc(var(--base) + 59p
 <section id="entries" hidden></section>
 <section id="satchel" hidden></section><section id="settings" hidden>
 <button id="reading"></button><button id="guide"></button><button id="thoughtSwitch"></button><button id="size">글자 크게</button><button id="effects">효과음 켜기</button>
-<p>사람이나 눈길이 가는 물건을 누르면 앤이 다가가요. 잠깐 멈추면 앤이나 곁에 있는 사람의 혼잣말을 볼 수 있어요. 땅을 한 번 누르면 걷고 두 번 누르면 달려요. 손가락으로 짧게 끌면 걷고 멀리 끌면 달려요. 물건을 찾는 도중에는 왼쪽 위 장소를 눌러 혼잣말을 다시 볼 수 있어요. 길 안내를 켜면 표시가 보이고 왼쪽 위를 눌러 이동할 수 있어요. 매슈와 마차 여행 중에는 내려서 걸어도 좋아요. 제8장에서 앤이 머물게 된 뒤에는 자유롭게 지내다 약속한 아침이 되면 이야기가 이어져요. 왼쪽 시계에서 남은 날을 보거나 다음 이야기를 미리 시작해요. 부탁은 다 못 마쳐도 괜찮아요.</p>
+<details><summary>앤과 함께 걷는 법</summary><p>사람이나 눈길이 가는 물건을 누르면 앤이 다가가요. 잠깐 멈추면 앤이나 곁에 있는 사람의 혼잣말을 볼 수 있어요. 땅을 한 번 누르면 걷고 두 번 누르면 달려요. 손가락으로 짧게 끌면 걷고 멀리 끌면 달려요. 물건을 찾는 도중에는 왼쪽 위 장소를 눌러 혼잣말을 다시 볼 수 있어요. 길 안내를 켜면 표시가 보이고 왼쪽 위를 눌러 이동할 수 있어요. 매슈와 마차 여행 중에는 내려서 걸어도 좋아요. 제8장에서 앤이 머물게 된 뒤에는 자유롭게 지내다 약속한 아침이 되면 이야기가 이어져요. 왼쪽 시계에서 남은 날을 보거나 다음 이야기를 미리 시작해요. 부탁은 다 못 마쳐도 괜찮아요.</p>
 <p>장면 재생 중에는 대화창을 눌러 다음 대사를 볼 수 있어요. 본 장면은 수첩에서 다시 볼 수 있어요.</p>
-<p>방향키 또는 WASD로 이동 · Shift를 누른 채 이동하면 달리기 · E, 스페이스, Enter로 대화 · M으로 지도 열기</p>
-<button id="chapterFive">5장 별도 체험 ↗</button><button id="reset">처음부터</button></section>
+<p>방향키 또는 WASD로 이동 · Shift를 누른 채 이동하면 달리기 · E, 스페이스, Enter로 대화 · M으로 지도 열기</p></details>
+<button id="chapterFive">5장 별도 체험 ↗</button><button id="reset">처음부터 다시 읽기</button><div id="restartAsk" hidden><p>지금까지의 여행 기록이 모두 지워져요. 제1장부터 다시 시작할까요?</p><button id="neverMind">기록 남기기</button><button id="startOver">지우고 시작하기</button></div></section>
 <footer><span id="saved"></span><button id="resume">돌아가기</button></footer></dialog>
 <dialog id="offer" aria-labelledby="offerTitle"><h1 id="offerTitle"></h1><div id="acts"></div><button id="backOut">그만두기</button></dialog>
 <dialog id="thought" aria-labelledby="prompt"><small>앤의 마음</small><h1 id="prompt" tabindex="-1"></h1><div id="options"></div></dialog>
@@ -646,7 +646,7 @@ function cook([id,name,usual,story,reply]){
 @media(max-height:500px){#passingThought{bottom:9px;left:12px;transform:none;width:min(32vw,267px);padding:7px 11px;font-size:14px}}
 @media(max-width:620px) and (max-height:500px){#passingThought{bottom:74px;width:65vw}}
 </style>
-<script src="clues.js"></script><script src="calendar.js"></script><link rel="stylesheet" href="notebook.css"><img hidden id="pageArt" src="observations.png"><img hidden id="landscapes" src="landscapes.png"><script src="notebook.js"></script><script>'use strict'
+<script src="clues.js"></script><script src="calendar.js"></script><link rel="stylesheet" href="notebook.css"><img hidden id="pageArt" src="observations.png"><img hidden id="landscapes" src="landscapes.png"><script src="notebook.js"></script><link rel="stylesheet" href="paper.css"><img hidden id="pondArt" src="pond.png"><script src="walks.js"></script><script>'use strict'
 buildWorld()
 const legacyKey='orchard.episodes.231',storyKey='orchard.episodes.320',fresh=()=>({intro:0,thoughts:{},x:302,y:638,stage:0,home:0,room:0,keeps:[],seen:[],face:0,music:false})
 let s=fresh()
@@ -831,6 +831,7 @@ let pending=null
 function cancelWalk(){cancelChore();motion.autoRun=false;pending=null;path=[]}
 function stop(){resetMotion();gait=null;cancelWalk();keys.clear();drag=null;vx=vy=0;moving=false;$('stick').hidden=true}
 function speak(lines,fn,replay=false){
+ if(looking)leaveLook()
  hush()
  stop();$('dream').hidden=$('walk').hidden=true;dialogue=stationTalk(lines,withMemories(lines)).slice();done=fn;$('help').hidden=go.hidden=$('toast').hidden=true;talk.hidden=false;gardenUI();springUI()
  const id=scenes().indexOf(lines)
@@ -855,6 +856,7 @@ function update(){
  if(s.returnTo)dreamLabel()
  $('walk').hidden=!riding()||!talk.hidden
  if(inTown())return townUI()
+ if(looking)leaveLook()
  if(s.quest)return chapterUI()
  if(s.returnTo)return farmUpdate()
  if(opening())return introUI()
@@ -1060,6 +1062,8 @@ canvas.onpointerdown=e=>{
  if(!talk.hidden)return more()
  document.activeElement.blur()
  if(drag)return
+ if(pressSite(e))return
+ if(looking)leaveLook()
  $('help').hidden=true
  drag={x:e.clientX,y:e.clientY,id:e.pointerId,move:false};canvas.setPointerCapture(e.pointerId)
  if(s.returnTo&&!dreaming()){
@@ -1069,6 +1073,7 @@ canvas.onpointerdown=e=>{
  }
 }
 canvas.onpointermove=e=>{
+ if(dragSite(e,false))return
  if(!drag||drag.id!==e.pointerId)return
  let dx=e.clientX-drag.x,dy=e.clientY-drag.y,r=Math.hypot(dx,dy)
  if(drag.pet){
@@ -1085,15 +1090,18 @@ canvas.onpointermove=e=>{
  $('nub').style.transform='translate('+vx*29+'px,'+vy*29+'px)'
 }
 canvas.onpointerup=e=>{
+ if(dragSite(e,true))return
  if(!drag||drag.id!==e.pointerId)return
  if(!drag.move&&!drag.patted)tap(e.clientX,e.clientY)
  drag=null;vx=vy=0;$('stick').hidden=true
 }
-canvas.onpointercancel=stop
+canvas.onpointercancel=()=>{lookPress=null;stop()}
 addEventListener('resize',stop)
 window.onblur=()=>{stop();save()}
 window.onpagehide=save
 window.onkeydown=e=>{
+ if($('offer').open&&$('offer').classList.contains('onPath')&&['Escape','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].includes(e.code))$('offer').close()
+ if(observeKey(e))return
  if($('logBook').open||$('play').open||$('offer').open||journal.open||dishes.open||memories.open||$('thought').open)return
  if(e.target===$('logBtn')&&['Space','Enter'].includes(e.code))return
  if(film&&e.code==='KeyP'){if(!e.repeat)$('pauseFilm').click();return}
@@ -1150,6 +1158,7 @@ function followAnne(dt){
  }
 }
 function move(dt){
+ if(looking&&keys.size)leaveLook()
  if(opening())return
  if(s.returnTo&&growTick(dt))return
  if(s.coast)return coastMove(dt)
@@ -1483,7 +1492,15 @@ function openMap(notebook){
 $('map').onclick=openMap
 $('resume').onclick=()=>journal.close()
 $('reset').onclick=()=>{
- if(!confirm('이 여행의 기록을 지우고 제1장부터 다시 시작할까요?'))return
+ $('restartAsk').hidden=false;$('reset').hidden=true
+ $('neverMind').focus()
+}
+function hideRestart(){$('restartAsk').hidden=true;$('reset').hidden=false}
+$('neverMind').onclick=hideRestart
+journal.addEventListener('close',hideRestart)
+$('startOver').onclick=()=>{
+ if($('restartAsk').hidden||!journal.open)return
+ hideRestart()
  recentLines.length=0;endCoastUI();vision=null;s={...fresh(),started23:true,music:s.music,large:s.large,effects:s.effects,guide:s.guide,readManually:s.readManually};preferences();filmControls();stop();resize();talk.hidden=true;done=null;dialogue=[];save();journal.close();update()
 }
 const bgm=$('bgm'),letters=$('letters');bgm.volume=letters.volume=0
@@ -1511,7 +1528,9 @@ function loop(t){
  }else{
   elapsed+=dt;if(talk.hidden){if(!s.quest&&farmReady()&&!document.hidden&&!film&&!turnPage())tickDay(real);if(talk.hidden&&!playBox.open)move(dt)}
   prepareScene();if(film)filmDraw();else{draw();imagination()}
- }}
+ }}else if($('offer').open&&$('offer').classList.contains('onPath')&&!film){
+  elapsed+=dt;prepareScene();draw()
+ }
  if(!$('toast').hidden){
   const y=go.hidden?'':Math.ceil(innerHeight-go.getBoundingClientRect().top+9)+'px'
   if($('toast').style.bottom!==y)$('toast').style.bottom=y
@@ -1531,7 +1550,7 @@ function beginJourney(){
   resetResidents()
  }
  preferences()
- if([...document.querySelectorAll('.atlas')].every(img=>img.naturalWidth)){dressWorld();newbridge();costumes()}
+ if([...document.querySelectorAll('.atlas')].every(img=>img.naturalWidth)){dressWorld();newbridge();costumes();lakeArt(land.getContext("2d"),1428,192,238,157)}
  if(inTown()){if(!townClear(s.x,s.y)){s.x=1740;s.y=489};walkVillage(0)}
  $('help').hidden=!!(s.stage||s.coast||opening())
  if(!preview){s.started23=true;save()}
@@ -1545,7 +1564,10 @@ else window.addEventListener('load',beginJourney,{once:true})
 window.addEventListener('load',()=>{
  s={...fresh(),intro:-1,stage:6,home:11,visitDone:true,settled:true,shoreDone:true,newHome:9,room:2,x:160,y:203,face:2}
  s.novel={done:12,notes:[],choices:{}}
- life().bag.daisy=1
- enterTown('home')
+ life().bag.potato=1
+ enterTownAt(1428,485,3)
+ life().together={x:1458,y:485,route:[[1428,485]]}
+ walkVillage(0);update()
+ toast('다이애나  “저 다리에서 나뭇잎 편지를 띄워 볼까?”')
 })
 </script></html>

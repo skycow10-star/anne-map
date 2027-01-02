@@ -87,6 +87,7 @@ function exitChapter(finished){
  if(first&&finished&&!season().left)return openLane()
  if(!finished)return toast('자유 생활 · 왼쪽 시계에서 이어 가요')
  const last=q.n===38
+ if(first&&!last)return toast('제'+q.n+'장 · '+titles[q.n-1]+'　✓　'+dueText())
  const opts=season().left?[['자유 생활로',last?'첫 수업을 준비하러 학교로':'내가 있던 곳에서 계속하기',()=>{}]]:[]
  if(last)opts.unshift(['그해 가을','내가 걸어온 길에 따라 달라진 후일담',afterword])
  if(!last&&!first)opts.unshift(['제'+(q.n+1)+'장',titles[q.n],()=>openLane(q.n+1)])

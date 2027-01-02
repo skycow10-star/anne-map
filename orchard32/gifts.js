@@ -35,10 +35,18 @@ const skyNotes={'맑음':'물을 주면 내일까지 촉촉해요','이슬':'이
 function skyDetails(){
  const l=life(),a=spring()
  const hint=!a.harvest?'첫 수확을 하면 울타리에 꽃이 피어요.':!a.bouquet?'세 종류를 거두면 장미 아치가 생겨요.':a.harvest<4?'네 번째 수확에 바구니가 생겨요.':'울타리를 따라 장미가 피었어요.'
- springPanel('텃밭의 하늘',hint,[0,1,2].map(i=>{
+ const panel=paper('weatherPage')
+ closeLeaf(panel)
+ leaf('h2',panel,'','텃밭의 하늘')
+ leaf('p',panel,'',hint)
+ for(let i=0;i<3;i++){
   const w=weather(l.day+i)
-  return [['오늘','내일','모레'][i]+' · '+w,skyNotes[w],dayBook]
- }))
+  const row=leaf('section',panel,'skyLeaf')
+  leaf('span',row,'',{맑음:'☀',꽃바람:'❀',비:'☂',이슬:'♧'}[w]).dataset.sky=w
+  leaf('strong',row,'',['오늘','내일','모레'][i]+'  ·  '+w)
+  leaf('small',row,'',skyNotes[w])
+ }
+ nbButton(panel,'inkButton','내 하루로',()=>dayBook())
 }
 function springAir(){
  const w=weather(life().day),t=reduced.matches?0:elapsed

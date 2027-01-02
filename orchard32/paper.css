@@ -1,0 +1,91 @@
+/* A sheet of apple-blossom paper, with its illustrated edges kept out of the text. */
+:root{--leafPaper:url(paper.png);--bark:#664231;--lakeInk:#32594b;--thread:#a67a4659}
+body #journal,body #logBook,body #thought,body #offer:not(.onPath),body #play[class="sheet"],body #play.sheet.forecast{
+ background:var(--leafPaper) center/100% 100% no-repeat,#fff4de;border:1px solid #e1bc8c;border-radius:13px 24px 13px 24px;color:var(--bark);box-shadow:0 12px 42px #23241966,0 0 0 3px #fff3da69;scrollbar-width:thin}
+body #journal::before,body #offer:before,body #play[class="sheet"]:before,body #play.forecast:before,body #logBook:before,body #thought:before{display:none}
+body #journal{max-height:92dvh;width:min(93vw,540px)}
+body #journal header{display:block;background:none;text-align:center;padding:35px 10px 4px}
+body #journal h1{font:700 24px/1.4 Book,serif;color:#7f4534;letter-spacing:.08em;margin:0}
+body #journal header small{display:none}
+body #journal nav{padding:0 6%;border-color:var(--thread);background:none}
+body #journal nav button{font:600 16px Book,serif;min-height:42px;padding:4px;background:none;color:#73513f;border-radius:0;box-shadow:none;border:none}
+body #journal nav button[aria-pressed=true]{color:#315f4e;background:linear-gradient(0deg,#97b88b55,transparent 60%);box-shadow:inset 0 -2px #678562}
+body #journal section{background:#fff8e069;padding:12px 7%;font-family:Book,serif;scrollbar-width:thin}
+body #journal footer{background:linear-gradient(#fff7e3bb,transparent);border:0;padding:12px 6% 38px;font:14px Book,serif}
+#journal #saved{color:#563d26;text-shadow:0 0 4px white}
+#journal #resume,#logBook #logClose,#journal #neverMind{background:#396450;color:ivory;font:15px Book,serif;border:none;padding:10px 16px;box-shadow:0 2px 0 #203b2c3d}
+#journal #settings button{font:600 16px Book,serif;box-shadow:none}
+#journal #settings button[data-state]{display:flex;align-items:center;gap:10px;width:100%;min-height:47px;text-align:left;background:none;border:0;border-bottom:1px dashed var(--thread);color:#54372b;padding:6px 3px;border-radius:0}
+#journal #settings button[data-state]:before{content:'❀';width:20px;text-align:center;color:#ae7962;font-size:19px}
+#journal #settings #reading:before{content:'✎'}
+#journal #settings #size:before{content:'가';font-size:15px}
+#journal #settings #effects:before{content:'♫'}
+#journal #settings #guide:before{content:'➳'}
+#journal #settings button[data-state]:after{margin-left:auto;content:attr(data-state);min-width:53px;text-align:center;font:600 14px Book,serif;border-radius:43% 58% 45% 59%;background:#c19d742b;color:#775241;padding:6px 8px}
+#journal #settings button[aria-pressed=true]:after{background:#83ac8152;color:#234c3d}
+#journal #settings summary{cursor:pointer;padding:11px 3px;color:#386453;font-weight:600}
+#journal #settings p{font:15px/1.75 Book,serif;word-break:keep-all}
+#journal #settings #reset,#journal #chapterFive,#journal #startOver{font:14px Book,serif;background:#fbefdccc;border:1px solid #c7947977;color:#894530;padding:10px 14px;margin:3px}
+#journal #restartAsk{padding:5px 10px;text-align:center;background:#fffbedd6;border-radius:12px}
+body #play[class="sheet"],body #play.sheet.forecast,body #offer:not(.onPath),body #thought{padding:clamp(36px,8dvh,70px) 6% clamp(43px,11dvh,90px);width:min(92vw,426px);padding-inline:min(6vw,30px);max-height:94dvh;overflow:auto}
+body #play[class="sheet"]>small,body #play.forecast>small{display:none}
+#play[class="sheet"] h2,#play.sheet.forecast h2,body #offer h1,body #thought h1{font:700 21px/1.5 Book,serif;text-align:center;letter-spacing:.025em;color:#754131;margin:4px auto}
+#play[class="sheet"] p,#play.sheet.forecast p{font:15px/1.5 Book,serif;text-align:center;color:#613f30;word-break:keep-all}
+#play[class="sheet"] #springOpts,#play.sheet.forecast #springOpts{display:grid;grid-template-columns:1fr;gap:5px}
+body #play[class="sheet"] #springOpts button,body #play.forecast #springOpts button,body #offer:not(.onPath) #acts button,body #thought #options button{font:600 16px/1.45 Book,serif;color:var(--lakeInk);padding:10px 14px;min-height:46px;background:#fffaeccc;border:1px solid #c8a87773;box-shadow:0 2px 3px #885d2b0d;border-radius:17px 12px 18px 11px;word-break:keep-all}
+body #play[class="sheet"] #springOpts button small,body #play.forecast #springOpts button small{font:14px/1.4 Book,serif;color:#73513c}
+#play.sheet.forecast #springOpts button[data-sky]{display:grid;grid-template-columns:46px 1fr;text-align:left;gap:1px 8px}
+#play.forecast button[data-sky]:before{content:'☀';color:#b56d25;font:33px/46px Book,serif;text-align:center;background:radial-gradient(ellipse,#ffe088aa,transparent 72%);grid-row:1/3}
+#play.forecast button[data-sky="비"]:before{content:'☂';color:#4a6a86;background:radial-gradient(ellipse,#afc9dcaa,transparent 72%)}
+#play.forecast button[data-sky="꽃바람"]:before{content:'❀';color:#b85458;background:radial-gradient(ellipse,#ffaaac65,transparent 72%)}
+#play.forecast button[data-sky="이슬"]:before{content:'♧';color:#587a49;background:radial-gradient(ellipse,#b0cda578,transparent 72%)}
+body #talk:not([hidden]),body.coasting #talk:not([hidden]){background:linear-gradient(90deg,#fff5dff5 0%,#fff6e6ce 57%,#fff5de4d),var(--leafPaper) right top/100% 208% no-repeat;border:1px solid #d8b686;border-radius:20px 12px 21px 12px;box-shadow:0 2px 4px #4a2c2266,0 0 0 2px #fff1cd70}
+body #talk #who{font-family:Book,serif;font-weight:700;letter-spacing:.045em}
+body #talk #words{color:#3c2820;text-shadow:0 0 4px #fff8e6}
+body #play.nb.today{background:var(--leafPaper) center/100% 100% no-repeat}
+#play.nb.today .leafHead{background:none;color:#693e2c;text-align:center;height:98px;padding-top:33px;text-shadow:0 1px 3px white}
+#play.nb.today .leafHead .mini,#play.nb.today .leafHead:after{display:none}
+#play.nb.today .leafRow,#play.nb.today .leafNav button{font-family:Book,serif}
+#play.nb.today .leafList{background:linear-gradient(0deg,#fff7e176,#fff6e3df 24%,transparent);padding-bottom:44px}
+#play.nb.today .leafRow{background:#fff9e68a}
+#play.nb.today .leafRow.highlight{background:linear-gradient(105deg,#345f4df7,#56795bed);border-radius:16px 10px 18px 11px}
+#play.nb.today .leafRow small{font-family:Book,serif}
+.fieldStrip,body #offer.onPath[open]{position:fixed;inset:auto 0 max(12px,env(safe-area-inset-bottom));width:fit-content;max-width:min(94vw,620px);margin:auto;z-index:23;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;overflow:visible;border:none;box-shadow:none;background:transparent;color:#493023;font:600 15px/1.42 Book,serif;touch-action:manipulation}
+.fieldStrip[hidden],body.looking :is(#go,#wander,#toast,#help,#passingThought),body:has(#offer.onPath[open]) :is(#go,#wander,#toast,#fieldExtra){display:none!important}
+body #offer.onPath[open]{display:block;text-align:center}
+.fieldLine,body #offer.onPath #offerTitle{background:#244839f2;color:#fff4da;font:600 15px/1.45 Book,serif;box-shadow:0 2px 5px #54391d42;padding:7px 14px;border-radius:15px;word-break:keep-all;display:flex;align-items:center;justify-content:center;gap:8px}
+.fieldButtons,body #offer.onPath #acts{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.fieldStrip button,body #offer.onPath button{font:600 15px Book,serif;background:#fff4db var(--leafPaper) center/100% 400%;color:#693c2b;border-radius:22px 18px 22px 18px;box-shadow:0 2px 4px #43311855;min-height:44px;min-width:42px;margin:0;border:1px solid #c9a270;padding:8px 13px}
+body #offer.onPath #backOut{margin:4px;font-size:13px}
+.fieldPic{display:inline-block;width:59px;height:39px;background-size:200% 200%;border-radius:6px}
+@media(max-height:500px){
+ body #journal header{padding-top:5px}
+ body #journal footer{padding-block:6px}
+ #play.nb.today .leafHead{height:65px;padding-top:6px}
+ #play.nb.today .leafList{padding-bottom:10px}
+ body #offer.onPath[open]{max-height:44dvh;overflow-y:auto}
+ .fieldStrip{gap:3px}
+ .fieldStrip button{padding:5px 12px}
+}
+
+body #play.nb.weatherPage{padding:60px 25px 68px;background:var(--leafPaper) center/100% 100%;text-align:center;color:#693c29;font:16px Book,serif}
+#play.nb.weatherPage p{font:15px/1.6 Book,serif;word-break:keep-all}
+#play.nb.weatherPage .skyLeaf{display:grid;grid-template-columns:60px 1fr;gap:4px 10px;padding:14px 0;text-align:left;border-top:1px dashed var(--thread);background:#fff8e486}
+.skyLeaf span{grid-row:1/3;align-self:center;font:36px/1.5 Book,serif;color:#ae672b;background:radial-gradient(#ffd3506b,transparent 70%);text-align:center}
+.skyLeaf span[data-sky="꽃바람"]{color:#af4e57;background:radial-gradient(#ff8c8c54,transparent 75%)}
+.skyLeaf span[data-sky="비"]{color:#45688b;background:radial-gradient(#81bae655,transparent 70%)}
+.skyLeaf span[data-sky="이슬"]{color:#437558;background:radial-gradient(#90ab7a55,transparent 70%)}
+#play.nb .skyLeaf small{font:15px/1.45 Book,serif;word-break:keep-all}
+#play.nb.weatherPage .inkButton{font:15px Book,serif}
+body #play.sheet[class="sheet"]::before,body #offer.onPath:before,body #offer:not(.onPath):before{display:none!important;content:none!important}
+body #journal nav{background:#fff6e3a6}
+body #journal footer{padding-bottom:16px;background:linear-gradient(transparent,#fff9e9bb)}
+body #journal #settings button[data-state]{background:#fff7e689}
+#play.nb.today .leafRow.highlight{background:linear-gradient(101deg,#c4d2a49c,#dad9a947);color:#2f5140;border-left:3px solid #789465}
+#play.nb.today .leafRow.highlight small,#play.nb.today .highlight:after{color:#63452f}
+@media(max-height:480px){
+ body #play.nb.weatherPage{width:min(560px,92vw);padding:12px 45px}
+ #play.nb.weatherPage .skyLeaf{padding:4px 0}
+ #play.nb.weatherPage p{margin:4px}
+ body #journal footer{padding-block:4px}
+}

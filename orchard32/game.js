@@ -183,6 +183,7 @@ let pending=null
 function cancelWalk(){cancelChore();motion.autoRun=false;pending=null;path=[]}
 function stop(){resetMotion();gait=null;cancelWalk();keys.clear();drag=null;vx=vy=0;moving=false;$('stick').hidden=true}
 function speak(lines,fn,replay=false){
+ if(looking)leaveLook()
  hush()
  stop();$('dream').hidden=$('walk').hidden=true;dialogue=stationTalk(lines,withMemories(lines)).slice();done=fn;$('help').hidden=go.hidden=$('toast').hidden=true;talk.hidden=false;gardenUI();springUI()
  const id=scenes().indexOf(lines)
@@ -207,6 +208,7 @@ function update(){
  if(s.returnTo)dreamLabel()
  $('walk').hidden=!riding()||!talk.hidden
  if(inTown())return townUI()
+ if(looking)leaveLook()
  if(s.quest)return chapterUI()
  if(s.returnTo)return farmUpdate()
  if(opening())return introUI()
@@ -412,6 +414,8 @@ canvas.onpointerdown=e=>{
  if(!talk.hidden)return more()
  document.activeElement.blur()
  if(drag)return
+ if(pressSite(e))return
+ if(looking)leaveLook()
  $('help').hidden=true
  drag={x:e.clientX,y:e.clientY,id:e.pointerId,move:false};canvas.setPointerCapture(e.pointerId)
  if(s.returnTo&&!dreaming()){
@@ -421,6 +425,7 @@ canvas.onpointerdown=e=>{
  }
 }
 canvas.onpointermove=e=>{
+ if(dragSite(e,false))return
  if(!drag||drag.id!==e.pointerId)return
  let dx=e.clientX-drag.x,dy=e.clientY-drag.y,r=Math.hypot(dx,dy)
  if(drag.pet){
@@ -437,15 +442,18 @@ canvas.onpointermove=e=>{
  $('nub').style.transform='translate('+vx*29+'px,'+vy*29+'px)'
 }
 canvas.onpointerup=e=>{
+ if(dragSite(e,true))return
  if(!drag||drag.id!==e.pointerId)return
  if(!drag.move&&!drag.patted)tap(e.clientX,e.clientY)
  drag=null;vx=vy=0;$('stick').hidden=true
 }
-canvas.onpointercancel=stop
+canvas.onpointercancel=()=>{lookPress=null;stop()}
 addEventListener('resize',stop)
 window.onblur=()=>{stop();save()}
 window.onpagehide=save
 window.onkeydown=e=>{
+ if($('offer').open&&$('offer').classList.contains('onPath')&&['Escape','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].includes(e.code))$('offer').close()
+ if(observeKey(e))return
  if($('logBook').open||$('play').open||$('offer').open||journal.open||dishes.open||memories.open||$('thought').open)return
  if(e.target===$('logBtn')&&['Space','Enter'].includes(e.code))return
  if(film&&e.code==='KeyP'){if(!e.repeat)$('pauseFilm').click();return}
@@ -502,6 +510,7 @@ function followAnne(dt){
  }
 }
 function move(dt){
+ if(looking&&keys.size)leaveLook()
  if(opening())return
  if(s.returnTo&&growTick(dt))return
  if(s.coast)return coastMove(dt)
@@ -835,7 +844,15 @@ function openMap(notebook){
 $('map').onclick=openMap
 $('resume').onclick=()=>journal.close()
 $('reset').onclick=()=>{
- if(!confirm('이 여행의 기록을 지우고 제1장부터 다시 시작할까요?'))return
+ $('restartAsk').hidden=false;$('reset').hidden=true
+ $('neverMind').focus()
+}
+function hideRestart(){$('restartAsk').hidden=true;$('reset').hidden=false}
+$('neverMind').onclick=hideRestart
+journal.addEventListener('close',hideRestart)
+$('startOver').onclick=()=>{
+ if($('restartAsk').hidden||!journal.open)return
+ hideRestart()
  recentLines.length=0;endCoastUI();vision=null;s={...fresh(),started23:true,music:s.music,large:s.large,effects:s.effects,guide:s.guide,readManually:s.readManually};preferences();filmControls();stop();resize();talk.hidden=true;done=null;dialogue=[];save();journal.close();update()
 }
 const bgm=$('bgm'),letters=$('letters');bgm.volume=letters.volume=0
@@ -863,7 +880,9 @@ function loop(t){
  }else{
   elapsed+=dt;if(talk.hidden){if(!s.quest&&farmReady()&&!document.hidden&&!film&&!turnPage())tickDay(real);if(talk.hidden&&!playBox.open)move(dt)}
   prepareScene();if(film)filmDraw();else{draw();imagination()}
- }}
+ }}else if($('offer').open&&$('offer').classList.contains('onPath')&&!film){
+  elapsed+=dt;prepareScene();draw()
+ }
  if(!$('toast').hidden){
   const y=go.hidden?'':Math.ceil(innerHeight-go.getBoundingClientRect().top+9)+'px'
   if($('toast').style.bottom!==y)$('toast').style.bottom=y
@@ -883,7 +902,7 @@ function beginJourney(){
   resetResidents()
  }
  preferences()
- if([...document.querySelectorAll('.atlas')].every(img=>img.naturalWidth)){dressWorld();newbridge();costumes()}
+ if([...document.querySelectorAll('.atlas')].every(img=>img.naturalWidth)){dressWorld();newbridge();costumes();lakeArt(land.getContext("2d"),1428,192,238,157)}
  if(inTown()){if(!townClear(s.x,s.y)){s.x=1740;s.y=489};walkVillage(0)}
  $('help').hidden=!!(s.stage||s.coast||opening())
  if(!preview){s.started23=true;save()}

@@ -24,6 +24,7 @@ function folio(){
 }
 const classOpen=()=>season().next>=25&&season().next<=32&&!season().a.kept.lesson
 function paper(type){
+ if(looking)leaveLook()
  stop();hush()
  const d=playBox
  d.onpointerdown=d.onclick=null
@@ -90,6 +91,7 @@ function dayBook(tab=0){
   if(a.study&&study)story[0]='제'+season().next+'장 '+(s.novel?.resume?'이어서':'먼저 시작하기')
   row(story)
   row(map)
+  if(!s.quest)row(['마을을 걷다가',trailRows()[0]?.[1]||'산책의 추억',trailBook])
   if(activity.length)row(['기억할 일',activity.map(x=>x[0]).join(' · '),()=>dayBook(2)])
   row(sleep,'sleepRow')
  }else if(tab===1){
@@ -97,6 +99,7 @@ function dayBook(tab=0){
  }else{
   if(a.study)row(read)
   if(mail)row(mail)
+  if(!s.quest)row(['마을을 걷다가',trailRows()[0]?.[1]||'산책의 추억',trailBook])
   for(const x of [...activity,...opts.filter(x=>['앤의 일기','작은 소망'].includes(x[0]))])row(x)
   if(s.novel?.done>8)row(['지나온 길','읽은 장 다시 걷기',chapterShelf])
  }
@@ -154,164 +157,177 @@ function keepPage(i){
   life().log.length=Math.min(24,life().log.length)
  }
  if(classOpen())a.study=subjects[i][0]
- save();bookPage(old<0?undefined:old)
+ save()
+}
+
+// The two places belong to the village. Camera, paths and residents keep running.
+let looking=null,lookPress=null
+const waterSite=[857,414],grassSite=[1951,771]
+const taskStrip=leaf('aside',document.body,'fieldStrip')
+taskStrip.hidden=true
+function leaveLook(){
+ looking=lookPress=null
+ taskStrip.hidden=true
+ document.body.classList.remove('looking')
+}
+function onSite(){
+ return !s.quest&&!!s.arc?.study&&inTown()&&talk.hidden
 }
 function openLandscape(id){
- const dew=[[.36,.71],[.585,.789],[.42,.846],[.126,.775],[.3,.8],[.106,.875]]
- const water=id==='spring',d=paper('outdoors'),a=folio()
- const cv=leaf('canvas',d,'wildCanvas'),ctx=cv.getContext('2d'),img=get('landscapes')
- cv.tabIndex=0
- cv.setAttribute('aria-label',water?'돌이나 하늘에 손을 대 보세요. 방향키로도 관찰할 수 있어요.':'풀밭을 쓸거나 이슬을 톡 건드려 보세요. 방향키로도 관찰할 수 있어요.')
- leaf('header',d,'natureLabel',water?'나무요정의 샘':'토끼풀 언덕')
- closeLeaf(d)
- const bottom=leaf('footer',d,'wildFoot')
- const hint=leaf('p',bottom,'',water?'이끼 낀 돌이랑 구름이 한 샘에 사네.':'바람이 어디쯤 오고 있을까?')
- hint.setAttribute('aria-live','polite')
- const draw=nbButton(bottom,'inkButton','공책에 그리기',()=>keepPage(found))
- draw.hidden=true
- nbButton(d,'stayHere','이곳에 이름 붙이기',()=>nameWalk(id))
- const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches
- let found=-1,w=0,h=0,side=0,x0=0,y0=0,press,age=0,prev=0,clock=0
- const waves=[],base=document.createElement('canvas'),bc=base.getContext('2d')
- function size(){
-  const r=cv.getBoundingClientRect(),scale=Math.min(1.6,1200/Math.max(r.width,r.height))
-  w=base.width=cv.width=Math.round(r.width*scale);h=base.height=cv.height=Math.round(r.height*scale)
-  side=Math.max(w,h);x0=(w-side)/2;y0=(h-side)*(water?.5:.76)
-  if(!img.naturalWidth)return
-  const sw=img.naturalWidth/2
-  bc.drawImage(img,water?0:sw,0,sw,img.naturalHeight,x0,y0,side,side)
+ if(!onSite())return
+ $('toast').hidden=true;stop()
+ looking={id,start:elapsed,i:-1,waves:[]}
+ if(id!=='school')turnTo(id==='spring'?2:1)
+ renderStrip()
+}
+function renderStrip(){
+ const {i,id}=looking,a=folio()
+ taskStrip.replaceChildren()
+ taskStrip.hidden=false
+ document.body.classList.add('looking')
+ const text=leaf('div',taskStrip,'fieldLine')
+ text.setAttribute('aria-live','polite')
+ const buttons=leaf('div',taskStrip,'fieldButtons')
+ const act=(label,fn)=>{
+  const b=leaf('button',buttons,'',label)
+  b.onclick=fn
+  return b
  }
- function reveal(i,x,y,dir=1){
-  if(found===i){waves.push({x,y,t:clock,i,dir});if(waves.length>5)waves.shift();return}
-  found=i
-  hint.textContent=subjects[i][1];draw.hidden=false
-  draw.textContent=a.sheets.some(z=>z.i===i)?'그림 다시 보기':'공책에 그리기'
-  waves.push({x,y,t:clock,i,dir})
-  if(waves.length>5)waves.shift()
- }
- function touch(e){
-  const r=cv.getBoundingClientRect()
-  return [((e.clientX-r.left)*w/r.width-x0)/side,((e.clientY-r.top)*h/r.height-y0)/side]
- }
- cv.onpointerdown=e=>{
-  if(!e.isPrimary)return
-  cv.setPointerCapture(e.pointerId);press=touch(e)
- }
- cv.onpointermove=e=>{
-  if(!press||!e.isPrimary)return
-  const [x,y]=touch(e),dx=x-press[0]
-  if(Math.abs(dx)>.055&&!water){
-   reveal(2,x,y,Math.sign(dx));press=[x,y,true]
+ function route(to){leaveLook();schoolWalk(to)}
+ if(id==='school'){
+  text.textContent='어디부터 걸어 볼까?'
+  act('나무요정의 샘',()=>route('spring'))
+  act('토끼풀 언덕',()=>route('meadow'))
+ }else if(i<0){
+  text.textContent=id==='spring'?'이끼 낀 돌을 톡, 아니면 물에 비친 하늘을 만져 볼까?':'풀밭을 쓸어 볼까? 잎사귀에 이슬도 맺혔어.'
+  act('이름 붙이기',()=>{leaveLook();nameWalk(id)})
+ }else{
+  text.textContent=subjects[i][1]
+  if(!looking.saved)act('공책에 그리기',()=>{
+   keepPage(i);looking.saved=true;renderStrip()
+  })
+  else{
+   const pic=leaf('span',text,'fieldPic')
+   pic.style.backgroundImage='url("'+get('pageArt').src+'")'
+   pic.style.backgroundPosition=(i%2?'right':'left')+' '+(i>1?'bottom':'top')
+   text.prepend(pic)
+   text.childNodes[1].textContent=subjects[i][0]+' · 그려 두었어!'
+   if(classOpen())act('학교로',()=>route('school'))
+   act(id==='spring'?'언덕으로':'샘으로',()=>route(id==='spring'?'meadow':'spring'))
+   act('공책 보기',()=>{leaveLook();bookPage(a.sheets.findIndex(x=>x.i===i))})
   }
  }
- cv.onpointercancel=()=>press=null
- cv.onpointerup=e=>{
-  if(!press||!e.isPrimary)return
-  const [x,y]=touch(e)
-  if(water){const hit=Math.hypot(x-.515,y-.556)<.125;reveal(hit?0:1,hit?.514:x,hit?.568:y)}
-  else if(!press[2]){
-   const bead=dew.find(([dx,dy])=>Math.hypot(x-dx,y-dy)<.067)
-   if(bead&&Math.abs(x-press[0])<.05)reveal(3,...bead)
-   else reveal(2,x,y)
-  }
-  press=null
+ act('×',leaveLook).setAttribute('aria-label','그만 둘러보기')
+}
+function syncLook(){
+ if(!looking)return
+ if(!onSite()||dist(s.x,s.y,...hamlet[looking.id])>76||moving||path.length)return leaveLook()
+ go.hidden=true
+}
+function siteAt(x,y){
+ if(!onSite())return null
+ if(((x-857)/88)**2+((y-414)/55)**2<1)return 'spring'
+ if(((x-1951)/77)**2+((y-771)/49)**2<1)return 'meadow'
+}
+function pressSite(e){
+ const x=camX+e.clientX*vw/innerWidth,y=camY+e.clientY*vh/innerHeight,id=siteAt(x,y)
+ if(!id)return false
+ const near=dist(s.x,s.y,...hamlet[id])<77
+ if(!near)return false
+ if(looking?.id!==id)openLandscape(id)
+ lookPress={x,y,id:e.pointerId};canvas.setPointerCapture(e.pointerId)
+ return true
+}
+function discover(x,y,sweep=false){
+ const q=looking
+ if(!q)return
+ const water=q.id==='spring',bead=dewSpots.find(([u,v])=>dist(x,y,u,v)<15)
+ q.i=water?(dist(x,y,854,422)<21?0:1):(bead&&!sweep?3:2)
+ if(q.i===3)[x,y]=bead
+ if(q.i===0){x=854;y=422}
+ q.waves.push({x,y,start:elapsed,i:q.i})
+ if(q.waves.length>5)q.waves.shift()
+ q.saved=false
+ renderStrip()
+}
+function dragSite(e,last){
+ if(lookPress?.id!==e.pointerId)return false
+ const x=camX+e.clientX*vw/innerWidth,y=camY+e.clientY*vh/innerHeight
+ if(!last&&looking?.id==='meadow'&&Math.abs(x-lookPress.x)>10){
+  discover(lookPress.x,lookPress.y,true)
+  lookPress.x=x;lookPress.swept=true
  }
- cv.onkeydown=e=>{
-  if(['ArrowLeft','ArrowUp','ArrowRight','ArrowDown','Enter',' '].includes(e.key)){
-   e.preventDefault()
-   const second=['ArrowRight','ArrowDown'].includes(e.key)
-   reveal((water?0:2)+Number(second),.51,second?(water?.36:.7):.55)
-  }
+ if(last){
+  if(!lookPress.swept)discover(lookPress.x,lookPress.y)
+  lookPress=null
  }
- function stroke(x,y,r,color,sy=1){
-  ctx.beginPath();ctx.ellipse(x,y,r,r*sy,0,0,Math.PI*2);ctx.strokeStyle=color;ctx.stroke()
- }
- function ripple(q,t){
-  const r=(q.i===0?.128:.014)+t*.24
-  ctx.lineWidth=.002
-  ctx.globalAlpha=(1-t)*.86
-  stroke(q.x,q.y,r,'#fffce0',.51)
-  stroke(q.x,q.y,r*.85,'#e9fdf9',.51)
-  stroke(q.x,q.y,r+.003,'#548f91',.51)
-  for(let j=0;j<6;j++){
-   const a=j*1.04,x=q.x+Math.cos(a)*r,y=q.y+Math.sin(a)*r*.51
-   ctx.fillStyle='#fffde3';ctx.fillRect(x,y,.012,.002)
+ return true
+}
+function observeKey(e){
+ if(!looking||looking.id==='school'||playBox.open||journal.open)return false
+ if(!['1','2','Escape'].includes(e.key))return false
+ if(e.key==='Escape')leaveLook()
+ else if(looking.id==='spring')discover(e.key==='1'?854:815,421)
+ else discover(1930,777,e.key==='1')
+ return true
+}
+const dewSpots=[[1930,777],[1977,790],[1914,756]]
+function paintObservationSites(){
+ const img=get('landscapes'),r=img.naturalWidth/2
+ if(!r)return
+ const now=reduced.matches?0:elapsed
+ const waves=looking?.waves||[]
+ const wind=waves.filter(q=>q.i===2)
+ if(Math.abs(camX+vw*.5-857)<vw*.5+100&&Math.abs(camY+vh*.5-414)<vh*.5+70){
+  c.save()
+  c.beginPath();c.ellipse(857,414,79,47,0,0,Math.PI*2);c.clip()
+  c.drawImage(img,r*.12,r*.13,r*.78,r*.66,774,367,166,100)
+  for(let j=0;j<22;j++){
+   const x=785+(j*39)%149+Math.cos(now+j)*1.5,y=373+j*37%87
+   if(dist(x,y,854,422)>15)box(x,y,2+j%6,.8,'#fffad499')
   }
-  ctx.globalAlpha=1
- }
- function meadow(t){
-  const gust=waves.at(-1)
-  for(let j=0;j<175;j++){
-   const x=(j*.618)%1,y=.44+((j*83)%170)/300
-   if(y>.6&&Math.abs(x-.5)<.23)continue
-   const bend=gust?Math.max(0,1-Math.abs((clock-gust.t)*.84-.23-(x-gust.x)*gust.dir)*4)*gust.dir:0
-   const dx=(.008*Math.sin(t*2+x*7)+.045*bend)*(reducedMotion?.15:1)
-   ctx.strokeStyle=['#b1c25e','#f0da79','#789934'][j%3];ctx.lineWidth=.002
-   ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x,y-.028,x+.01+dx,y-.043);ctx.stroke()
-  }
-  for(const [x,y] of dew){
-   ctx.fillStyle='#ffffea'
-   const r=.004+.004*Math.cos(t*2+x*17)
-   ctx.fillRect(x-r,y,r*2,.002);ctx.fillRect(x,y-r,.002,r*2)
-  }
- }
- function animate(now){
-  if(!d.open||!cv.isConnected||cv!==d.firstChild)return
-  requestAnimationFrame(animate)
-  if(now-prev<32)return
-  if(cv.clientWidth!==cv._width||cv.clientHeight!==cv._height||!base.width){
-   size();cv._width=cv.clientWidth;cv._height=cv.clientHeight
-  }
-  if(!w||!h||!img.naturalWidth)return
-  clock+=Math.min((now-prev)/1000,.06);prev=now
-  if(!age&&clock>4&&found<0){
-   age=1;hint.textContent=water?'돌을 톡 건드려 볼까? 물에 비친 구름도 만져 보고 싶어.':'풀밭을 옆으로 쓸어 볼까? 잎에 맺힌 이슬도 톡 건드려 봐야지.'
-  }
-  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(base,0,0)
-  ctx.setTransform(side,0,0,side,x0,y0)
-  const t=reducedMotion?0:clock
-  if(!water)meadow(t)
-  else for(let j=0;j<5;j++){
-   let x=.34+j*.087+.026*Math.sin(t*.25+j),y=.13+(j*.163+t*.01)%.69
-   if(Math.hypot(x-.515,y-.55)<.12)continue
-   for(const q of waves){
-    const delta=Math.hypot(x-q.x,(y-q.y)*2)
-    const front=(q.i===0?.11:.014)+(clock-q.t)*.133
-    if(Math.abs(delta-front)<.035)y-=.006*Math.cos((front-delta)*42)
-   }
-   ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(j+t*.7)*.5)
-   ctx.fillStyle='#772f3455';ctx.beginPath();ctx.ellipse(0,.005,.012,.003,0,0,Math.PI*2);ctx.fill()
-   ctx.fillStyle='#ffafbc';ctx.beginPath();ctx.moveTo(-.012,0);ctx.quadraticCurveTo(0,-.013,.012,-.003);ctx.quadraticCurveTo(.004,.008,-.012,0);ctx.fill()
-   ctx.fillStyle='#ffebd5';ctx.fillRect(-.006,-.005,.009,.002);ctx.restore()
-  }
-  for(let j=0;j<14;j++){
-   const x=.5+.31*Math.sin(831*j+t*.17),y=.48+.26*Math.cos(19*j+t*.19)
-   if(water&&Math.hypot(x-.51,y-.56)<.11)continue
-   ctx.fillStyle='#fff9d6';ctx.globalAlpha=.53+.45*Math.sin(t*2+j*3)
-   if(water)ctx.fillRect(x,y,.009,.0018)
-   else{ctx.beginPath();ctx.arc(x,y,.0022,0,Math.PI*2);ctx.fill()}
-  }
-  ctx.globalAlpha=1
-  while(waves.length&&clock-waves[0].t>1.8)waves.shift()
   for(const q of waves){
-   const f=reducedMotion?.45:(clock-q.t)/1.8
-   if(water)ripple(q,f)
-   else if(q.i===3){
-    const y=q.y
-    ctx.lineWidth=.002;ctx.globalAlpha=1-f
-    stroke(q.x,y,.024+.019*f,'#fff8ce');ctx.fillStyle='#d7feff29'
-    ctx.fill();ctx.fillStyle='white';ctx.fillRect(q.x-.012,y-.012,.008,.005);ctx.globalAlpha=1
-   }else{
-    ctx.globalAlpha=(1-f)*.83;ctx.lineWidth=.0019
-    for(let j=0;j<4;j++){
-     const x=q.x+q.dir*(f*.4-.11),y=q.y+j*.02-.08*f
-     ctx.strokeStyle='#fff7cc';ctx.beginPath();ctx.moveTo(x,y)
-     ctx.quadraticCurveTo(x+.07*q.dir,y-.022,x+.15*q.dir,y);ctx.stroke()
-    }
-    ctx.globalAlpha=1
+   const f=(elapsed-q.start)/1.6
+   if(f>=1||q.i>1)continue
+   c.globalAlpha=1-f
+   for(let j=0;j<2;j++){
+    const radius=(q.i?2:17)+f*41+4*j
+    c.beginPath();c.ellipse(q.x,q.y,radius,radius*.59,0,0,Math.PI*2)
+    c.lineWidth=1;c.strokeStyle=j?'#f8ffe7':'#abdada';c.stroke()
    }
   }
+  c.restore()
  }
- if(!img.complete)img.addEventListener('load',size,{once:true})
- requestAnimationFrame(animate)
+ if(Math.abs(camX+vw*.5-1951)>vw*.5+100||Math.abs(camY+vh*.5-771)>vh*.5+70)return
+ c.save()
+ for(let j=0;j<150;j++){
+  const a=j*2.4,b=Math.sqrt(j/150)
+  const x=1951+Math.cos(a)*76*b,y=771+Math.sin(a)*43*b
+  oval(x,y,7,3,j%2?'#79984485':'#b3bf5899')
+ }
+ for(let j=0;j<108;j++){
+  const x=1951+Math.cos(j*2.39996)*72*Math.sqrt(j/108),y=773+Math.sin(j*2.39996)*40*Math.sqrt(j/108)
+  if(((x-1951)/75)**2+((y-774)/44)**2>1)continue
+  let bend=Math.sin(now*2+x*.12)*1.2
+  if(!reduced.matches)for(const q of wind)bend+=Math.max(0,1-Math.abs((elapsed-q.start)*2-(x-q.x)/105-.28)*4)*3
+  c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x,y-5,x+bend,y-9)
+  c.strokeStyle='#668037';c.lineWidth=1;c.stroke()
+  oval(x-2,y-3,3,1.7,'#5e913c');oval(x+2,y-4,3,2,'#afd452')
+  if(j%3===1){
+   oval(x+bend,y-9,3,4,'#ae4564');oval(x+bend,y-10,2.8,3,'#f09cad');oval(x+bend-1,y-11,1.5,1.6,'#ffe1ce')
+  }
+ }
+ for(const [x,y] of dewSpots){
+  for(const [u,v] of [[-6,-3],[5,-4],[0,4]]){
+   oval(x+u,y+v,7,5,'#527433');oval(x+u,y+v-1,6,4,'#83ad43')
+  }
+  oval(x,y,4,4,'#4d8174');oval(x,y-1,3.6,3.6,'#bce6cb');oval(x,y,2.8,2.6,'#77aca3')
+  box(x-2,y-3,2,2,'#fff');box(x+1,y+1,2,1,'#ffefac')
+  if(waves.some(q=>q.i===3&&q.x===x&&elapsed-q.start<.9)){
+   const phase=elapsed-waves.filter(q=>q.x===x).at(-1).start
+   const size=3+4*Math.sin(phase*Math.PI)
+   box(x-size,y-2,size*2,1,'#ffffef');box(x,y-2-size,1,size*2,'#ffffef')
+  }
+ }
+ c.restore()
 }

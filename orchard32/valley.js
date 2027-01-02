@@ -55,6 +55,7 @@ function southRoad(){
    }
   }
   c.globalAlpha=1
+  lakeArt(c,772,866,197,123)
   for(const [j,points] of [bend,fork].entries()){
    const r=j?16:25
    for(let i=1;i<points.length;i++){
@@ -106,8 +107,8 @@ const hamlet={
  home:[1740,448,'초록지붕집'],barry:[1140,301,'과수원 비탈집'],school:[320,305,'에이번리 학교'],
  church:[295,746,'마을 교회'],rachel:[1110,708,'린드 부인 댁'],store:[692,490,'잡화점'],
  farm:[2000,406,'농장 입구'],wharf:[771,727,'반짝이는 호수'],wood:[1280,411,'전나무 숲'],
- birch:[770,282,'자작나무 길'],spring:[496,374,'나무요정의 샘'],willow:[1000,437,'버드나무 둠벙'],
- bridge:[1410,485,'연인의 오솔길'],hollow:[1350,777,'린드 골짜기'],meadow:[1805,758,'토끼풀 언덕'],
+ birch:[770,282,'자작나무 길'],spring:[816,479,'나무요정의 샘'],willow:[1000,437,'버드나무 둠벙'],
+ bridge:[1410,485,'연인의 오솔길'],hollow:[1350,777,'린드 골짜기'],meadow:[1896,784,'토끼풀 언덕'],
  square:[565,592,'에이번리 광장'],station:roadPoint(302,638,'브라이트 리버 역'),post:[437,504,'우체국'],forge:[138,562,'대장간'],
  hotel:roadPoint(671,624,'호텔 마당'),avenue:roadPoint(1038,446,'기쁨의 하얀 길'),
  newbridge:roadPoint(1236,406,'뉴브리지'),lakeBridge:roadPoint(1440,406,'호수의 나무다리')

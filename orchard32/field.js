@@ -35,6 +35,19 @@ function fieldDaisies(x,y){
   oval(u,v,2,2,'#ed991f');box(u-1,v-1,2,1,'#fff78c')
  }
 }
+// Harvest is credited once. The pose only follows a stationary Anne in that scene.
+let gatherGesture
+function harvestBend(){
+ if(reduced.matches)return 0
+ let u=0
+ if(chore?.doing&&chore.task==='pick')u=chore.age/.82
+ else if(gatherGesture){
+  const q=gatherGesture
+  if(moving||s.face!==q.face||s.room||s.quest||!!s.returnTo!==q.farm||dist(s.x,s.y,q.x,q.y)>1||elapsed-q.start>=.78){gatherGesture=null;return 0}
+  u=(elapsed-q.start)/.78
+ }
+ return u<.45?easeShot(u/.45):u<.56?1:1-easeShot((u-.56)/.44)
+}
 let fieldEffect
 function fieldResult(x,y,item,n=1){
  fieldEffect={x,y,item,n,start:elapsed,scene:s.returnTo?'farm':'town'}
@@ -43,13 +56,20 @@ function fieldResult(x,y,item,n=1){
 function drawFieldResult(){
  const f=fieldEffect
  if(!f||f.scene!==(s.returnTo?'farm':'town'))return
- const t=(elapsed-f.start)/1.45
+ const delay=f.item==='daisy'&&!reduced.matches?.4:0
+ if(elapsed-f.start<delay){
+  const bend=harvestBend()
+  fieldDaisies(f.x,f.y+11-2*bend);return
+ }
+ const t=(elapsed-f.start-delay)/1.45
  if(t<0||t>=1||dist(f.x,f.y,s.x,s.y)>128)return
  c.save()
  c.globalAlpha=Math.min(1,(1-t)*4)
  const u=reduced.matches?1:Math.min(1,t*2.5)
  const x=f.x+(s.x-f.x)*u,y=f.y+(s.y-73-f.y)*u-26*Math.sin(pi*u)
- if(f.item==='daisy')fieldDaisies(x,y)
+ if(f.item==='daisy'){
+  c.save();c.translate(x,y);c.scale(.7,.7);fieldDaisies(0,0);c.restore()
+ }
  if(f.item==='egg'){oval(x,y,5,7,'#bd8353');oval(x,y-1,4,6,'#fff1cb');oval(x-1,y-3,2,2,'#fff')}
  if(f.item==='orchardApple')c.drawImage($('pollenArt'),653,635,500,545,x-10,y-10,20,20)
  c.fillStyle='#fff7d9';c.strokeStyle='#493224';c.lineWidth=3;c.font='bold 12px Menu'
@@ -59,9 +79,12 @@ function drawFieldResult(){
 function pickDaisy(t){
  const l=life(),key=t===stops[6]?'daisy':'bloom'+t[4]
  if(l.done.includes(key))return
- stop();turnTo(t[0]<s.x?3:1);pack('daisy')
+ stop();turnTo(t[0]<s.x?3:1)
+ gatherGesture={x:s.x,y:s.y,start:elapsed,face:s.face,farm:!!s.returnTo}
+ pack('daisy')
  record(key,'들판에서 데이지를 한 송이 꺾었다.')
  fieldResult(t[0],t[1]-11,'daisy')
+ if(inTown()&&l.together&&!s.quest)weaveDaisies()
 }
 function nestCount(){return life().nestEggs??Number(!!life().eggReady)}
 function collectEgg(){
