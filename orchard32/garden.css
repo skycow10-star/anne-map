@@ -1,0 +1,244 @@
+#tools{position:fixed;bottom:max(9px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);text-align:center;font:600 14px Menu,sans-serif;pointer-events:none;z-index:2;width:max-content;max-width:100%}
+#tools[hidden],.gardening #wander,.gardening #dream,body:has(#play[open]) #tools{display:none}
+#tools div{pointer-events:auto;display:flex;justify-content:center;align-items:center;gap:4px;background:#213f34f7;border:1px solid #ffd680;padding:5px;border-radius:24px;box-shadow:0 4px 14px #40201670;width:max-content;margin:auto}
+#tools button{border:1px solid transparent;background:transparent;display:grid;justify-items:center;gap:1px;border-radius:17px;padding:2px 3px 4px;min-width:clamp(53px,16.6vw,77px);font-size:14px;color:#fff7db;line-height:1.3}
+#tools button[aria-pressed=true]{background:linear-gradient(#fff5d1,#ffdb96);color:#58351d;border-color:#e8b761}
+#tools canvas{width:38px;height:34px;image-rendering:pixelated}
+#tip21{display:inline-block;background:#203831e8;color:#fff6cf;padding:6px 13px;border-radius:18px;margin:0 3px 6px;max-width:96vw;line-height:1.4}
+.gardening #toast,.gardening #go{bottom:132px}
+@media(max-height:520px){#tools div{padding:3px 6px}#tools button{display:flex;align-items:center;justify-content:center;padding:0 6px;font-size:13px}#tools canvas{width:30px;height:28px}#tip21{font-size:12px;margin-bottom:3px;padding:4px 12px}#tools{bottom:4px}.gardening #hud{transform:scale(.86);transform-origin:left top}.gardening #toast,.gardening #go{bottom:84px}}
+@media(max-width:360px){#tools div{gap:1px}#tools button{font-size:12px}}
+
+.gardening #hud[data-light="1"]:before{filter:none;background:radial-gradient(ellipse 45px 20px at 75% 103%,#305448 98%,transparent),radial-gradient(ellipse 40px 19px at 5% 90%,#647755 95%,transparent),radial-gradient(circle at 50% 34%,#fff9ac 0 7px,#fffbe755 8px,transparent 16px),linear-gradient(#449ec6,#dfefeb)}
+.gardening #hud[data-light="0"]:before{filter:none;background:radial-gradient(ellipse 45px 20px at 75% 103%,#305448 98%,transparent),radial-gradient(ellipse 40px 19px at 5% 90%,#647755 95%,transparent),radial-gradient(circle at 28% 49%,#fff8b8 0 6px,#fff9ce55 7px,transparent 15px),linear-gradient(#79bcba,#fbd698 70%)}
+
+#hud.farmclock #timeLeft{display:inline;font-size:12px;color:#fff3cd}
+#tools #chooseSeed{display:flex;align-items:center;justify-content:center;gap:3px;color:#513a2a;background:#ffdda3;padding:5px 10px}
+#tools #sleep22{background:#485379;color:#fff4d4;padding:10px}
+#tools #today22,#tools #sleep22{display:flex;align-items:center;justify-content:center;align-self:stretch}
+#tools #refill{display:flex;align-items:center;justify-content:center;gap:2px}
+#play.sheet.seeds #springOpts button{grid-column:auto;justify-content:flex-start;align-items:center;text-align:center}
+#play.sheet.seeds #springOpts canvas{width:44px;height:39px;margin-bottom:5px}
+#play.sheet.seeds #springOpts small{font-size:12px}
+#play.sheet.seeds #springOpts{grid-template-columns:repeat(3,1fr)}
+.daystrip{position:relative;height:42px;border-radius:18px;background:linear-gradient(100deg,#6aa799,#59979e 32%,#ca7540 65%,#41456f 94%);display:grid;grid-template-columns:25fr 37fr 19fr 19fr;align-items:end;text-align:center;padding:0 6px 4px;color:white;font-size:12px;margin:8px 0 14px}
+.daystrip i{position:absolute;top:6px;left:var(--sun);border-radius:50%;background:#fff3b3;box-shadow:0 0 12px #ffe690;width:12px;height:12px;transform:translateX(-50%)}
+.diary22 p{font:15px/1.8 Book;color:#624834;border-bottom:1px solid #c897544d;margin:7px 0}
+@media(max-width:375px){#hud.farmclock #timeLeft{font-size:10px}#tools button{font-size:12px;min-width:43px}#tools #chooseSeed{padding:3px 6px}#tools canvas{width:30px;height:28px}#play.sheet.seeds #springOpts{grid-template-columns:repeat(2,1fr)}}
+@media(max-height:490px){#play.sheet h2{font-size:20px;margin:1px}#play.sheet p{font-size:13px;margin:3px 0 6px}#play.sheet{padding:10px 18px}#play.sheet #springOpts button{padding:7px;min-height:38px}#tools #sleep22{padding:4px 9px}#tools #chooseSeed{padding:1px 8px}.daystrip{margin:3px 0 6px}}
+
+#play.sheet.seeds #springOpts button:last-child{grid-column:auto}
+@media(min-width:545px) and (max-height:480px){
+ #play.sheet.almanac{width:min(690px,95vw);max-height:96dvh;padding:10px 18px}
+ .almanac>small,.seeds>small{display:none}
+ #play.almanac #springOpts{grid-template-columns:repeat(3,1fr);gap:5px}
+ #play.sheet.almanac #springOpts button{min-height:42px;line-height:1.2;font-size:14px}
+ #play.sheet.almanac #springOpts button small{font-size:12px}
+ #play.sheet.almanac h2{font-size:18px}
+ #play.sheet.seeds #springOpts button{display:grid;grid-template-columns:36px 1fr;align-content:center}
+ #play.sheet.seeds #springOpts canvas{grid-row:1/3;width:36px;height:32px}
+ #play.sheet.seeds #springOpts button small{grid-column:2}
+}
+#hud.farmclock[data-rain="yes"]:before{background:radial-gradient(ellipse 12px 7px at 38% 43%,#fff6d9 96%,transparent),radial-gradient(ellipse 10px 10px at 56% 35%,#fff6d9 96%,transparent),radial-gradient(ellipse 8px 6px at 69% 44%,#fff6d9 96%,transparent),radial-gradient(ellipse 2px 4px at 39% 68%,#b8f2ff 90%,transparent),radial-gradient(ellipse 2px 4px at 58% 73%,#b8f2ff 90%,transparent),linear-gradient(#415476,#79acb1)}
+
+#actions #wishes{position:relative;color:#ffe2a2}
+#actions #wishes.pinned{background:#854635;color:#fff6d5}
+#wishes.unread:after{content:"";position:absolute;right:0;top:0;width:10px;height:10px;border:2px solid #fff5cc;background:#ed8851;border-radius:50%}
+#play.sheet.wishbook{width:min(560px,94vw)}
+#play.wishbook #springOpts button:nth-child(-n+6){display:grid;grid-template-columns:40px auto;column-gap:6px;align-items:center;justify-content:start;text-align:left;background:#fff9e9;color:#225044;min-height:60px;padding:9px}
+#play.wishbook #springOpts button canvas{grid-row:1/3;width:36px;height:34px;align-self:center;margin:0}
+#play.wishbook #springOpts button.chosen{background:#275448;color:#fff2bd}
+#play.wishbook #springOpts button.kept{background:#f6e1be;color:#803f28}
+#play.wishdetail h2{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+#play.wishdetail .clue{background:#eddfbd77;border-left:3px solid #c88a4e;padding:10px 14px;font:600 15px/1.6 Menu}
+#play .pressed{margin-top:15px;border-radius:16px;background:#fff9ea;padding:14px}
+#play .pressed b{font:700 14px Menu;color:#a4562e}
+#play .pressed h3{margin:0 0 8px}
+#musing{position:fixed;pointer-events:none;z-index:1;background:#fff9e9f7;color:#573523;font:15px/1.5 Book;padding:10px 14px;border-radius:22px 23px 19px 19px;text-align:center;word-break:keep-all;box-shadow:0 2px 8px #45291940;animation:thought23 4.6s both}
+#musing:after,#musing:before{content:"";position:absolute;left:var(--tail);bottom:-7px;background:inherit;border-radius:50%;width:9px;height:9px}
+#musing:after{bottom:-13px;margin-left:6px;width:4px;height:4px}
+#musing.remember{background:#fff0be}
+@keyframes thought23{0%,100%{opacity:0}9%,88%{opacity:1}}
+@media(prefers-reduced-motion:reduce){#musing{animation:none}}
+@media(max-width:530px){
+ #play.wishbook #springOpts button:nth-child(-n+6){grid-template-columns:1fr;text-align:center;justify-items:center;gap:1px;padding:7px 2px;font-size:14px}
+ #play.wishbook #springOpts button canvas{grid-row:auto}
+ #play.wishbook #springOpts button small{font-size:12px}
+ #hud.farmclock{max-width:calc(100vw - 184px);padding:6px 7px 6px 49px}
+ #hud.farmclock:before{width:38px;height:38px}
+ #hud.farmclock #clockFace{gap:3px;font-size:11px;white-space:nowrap}
+ #actions #wishes{padding:0 9px}
+}
+@media(max-width:360px){#hud.farmclock{padding-left:11px;min-height:46px}#hud.farmclock:before{display:none}#hud.farmclock #place{font-size:13px}}
+@media(min-width:550px) and (max-height:480px){
+ #play.sheet.wishbook{width:min(720px,95vw);max-height:96dvh;padding:12px 18px}
+ .wishbook>small{display:none}
+ #play.sheet.wishbook #springOpts{grid-template-columns:repeat(3,1fr)}
+ #play.sheet.wishbook #springOpts button:nth-child(-n+6){padding:5px;gap:3px;font-size:14px}
+ #play.sheet.wishbook #springOpts button:last-child{grid-column:2/4}
+}
+
+#play.sheet.wishbook #springOpts,#play.sheet.wishdetail #springOpts{grid-template-columns:repeat(2,minmax(0,1fr))}
+#play.sheet.wishbook #springOpts button:last-child,#play.sheet.wishdetail #springOpts button:last-child{grid-column:auto}
+#play.wishbook #springOpts button,#play.wishdetail #springOpts button{word-break:keep-all}
+#play.sheet.wishdetail #springOpts button{align-items:flex-start;text-align:left}
+#play.sheet.wishdetail h2 canvas{flex-shrink:0;width:36px;height:34px}
+#play.sheet.wishbook #springOpts button small{line-height:1.45}
+@media(min-width:550px) and (max-height:480px){
+ #play.sheet.wishbook #springOpts{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #play.sheet.wishbook #springOpts button:last-child{grid-column:2/4}
+}
+@media(max-width:360px){
+ #play.sheet.wishbook #springOpts button:nth-child(-n+6){padding:4px 1px}
+ #play.sheet.wishbook #springOpts button canvas{height:30px;width:32px}
+}
+
+.fairy{display:block;background:url(wish-art.png) no-repeat;background-size:300% 200%;aspect-ratio:1/1;mix-blend-mode:multiply}
+#play.sheet:is(.wishbook,.wishdetail,.illustrated){background:radial-gradient(ellipse at 46% 35%,#fffdf3,#fff5df 73%,#eed7b5);border-radius:12px 26px 17px 12px;box-shadow:inset 0 0 0 4px #f6e4bd,inset 0 0 0 5px #b5875555,0 6px 0 #b58a62,0 9px 0 #683d2d;text-align:center;padding:18px 24px 16px}
+#play.sheet:is(.wishbook,.wishdetail,.illustrated)>small{display:none}
+#play.sheet:is(.wishbook,.wishdetail,.illustrated) h2{font:700 24px/1.3 Book;color:#58372d;margin:2px auto 8px;letter-spacing:.06em;display:block}
+#play.sheet.wishbook h2:before,#play.sheet.wishbook h2:after{content:'✧';margin:0 12px;color:#bb8149;font-size:17px}
+#play.sheet.wishbook>p{font:14px/1.6 Book;margin:0 auto 8px}
+#play.sheet.wishbook{width:min(710px,96vw);max-height:93dvh}
+#play.sheet.wishbook #springOpts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px 10px}
+#play.sheet.wishbook #springOpts button:nth-child(-n+6){background:none;box-shadow:none;outline:0;border:0;grid-column:span 2;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0;gap:2px;color:#523727;position:relative;font:700 16px Book}
+#play.sheet.wishbook #springOpts button:nth-child(-n+6):focus-visible{outline:1px dotted #b56b42}
+#play.sheet.wishbook #springOpts button:nth-child(-n+6):hover{filter:none;transform:translateY(-2px)}
+#play.sheet.wishbook #springOpts button:nth-child(-n+6) small{font:600 12px Menu;color:#805235;margin:0}
+.wishbook .fairy{width:min(100%,23vh,174px);margin:auto}
+#play.sheet.wishbook #springOpts button:nth-child(n+7){background:none;display:block;text-align:center;grid-column:span 3;min-height:30px;border:0;border-top:1px solid #ce9a6a85;border-radius:0;font-size:14px;color:#4e6151;padding:7px 0}
+#play.sheet.wishbook #springOpts button:nth-child(n+7) small{display:none}
+#play.wishbook button:is(.kept,.chosen):after{position:absolute;top:4px;right:6%;content:'✦';font:19px Georgia;background:#983f32;color:#ffecb3;padding:3px 5px 9px;clip-path:polygon(0 0,100% 0,100% 100%,50% 79%,0 100%)}
+#play.wishbook button.kept:after{content:'✓';background:#366048}
+.wishdetail>.fairy{width:min(64%,32vh,245px);margin:2px auto 10px}
+#play.sheet.wishdetail .clue{font:15px/1.65 Book;color:#784632;border:0;background:none;margin:0 0 10px;padding:0}
+#play.sheet.wishdetail>p{word-break:keep-all;margin-bottom:9px}
+#play.sheet.wishdetail #springOpts button{display:block;text-align:center;padding:9px;min-height:40px;border-radius:22px}
+#play.sheet.wishdetail #springOpts button small{display:none}
+#play.sheet.wishdetail #springOpts button:first-child:nth-last-child(3){grid-column:1/-1}
+#play.sheet.illustrated{width:min(500px,95vw);max-height:96dvh}
+#play.sheet.illustrated p{margin:0 auto 6px}
+.gameArt{position:relative;isolation:isolate;touch-action:none;width:min(100%,60dvh);margin:auto;cursor:pointer}
+#play.sheet .gameArt button{position:absolute;z-index:2;transform:translate(-50%,-50%);margin:0;min-width:0;min-height:0;width:16%;height:16%;font:22px Georgia;padding:0;display:grid;place-items:center;border-radius:50%;background:#4b3242bb;color:#fff2be;border:1px solid #fff6dc}
+#play.sheet .gameArt button.lit,#play.sheet .gameArt .hit{color:#843822;background:#ffec94;box-shadow:0 0 18px 6px #fffab4}
+#play.sheet .gameArt button.done{background:#963830;color:white}
+.strand{position:absolute;z-index:1;height:4px;transform-origin:left center;pointer-events:none}
+#play.sheet .gameArt button.ripple{border:3px solid gold;background:#ffcc4438}
+.ripple:after{content:'';position:absolute;inset:0;border-radius:50%;border:3px solid white;transform:scale(var(--ring))}
+.gameNote{font:600 15px Menu;margin-top:6px;min-height:24px}
+@media(max-width:530px) and (orientation:portrait){
+ #play.sheet.wishbook{padding:16px 12px 8px}
+ #play.sheet.wishbook #springOpts button:nth-child(-n+6){grid-column:span 3;font-size:14px}
+ .wishbook .fairy{width:min(95%,17dvh)}
+ #play.sheet.wishbook>p{font-size:12px}
+ #play.sheet.wishbook h2{font-size:21px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #play.sheet.wishbook{padding:8px 24px;max-height:96dvh}
+ #play.sheet.wishbook>p{display:none}
+ #play.sheet.wishbook h2{font-size:19px;margin:0}
+ #play.sheet.wishbook #springOpts{gap:3px}
+ .wishbook .fairy{width:min(100%,26dvh)}
+ #play.sheet.wishbook #springOpts button:nth-child(-n+6){font-size:14px;gap:0}
+ #play.sheet.wishbook #springOpts button:nth-child(-n+6) small{display:none}
+ #play.sheet:is(.wishdetail,.illustrated){width:min(95vw,750px);min-height:72vh;padding:20px}
+ #play.sheet:is(.wishdetail,.illustrated)>.fairy{float:left;width:min(45%,74dvh);margin:0 18px 0 0}
+ #play.sheet:is(.wishdetail,.illustrated) h2{font-size:19px;margin-top:18px}
+ #play.sheet.illustrated p{margin-top:24px}
+}
+
+.fairy:not(.gameArt){mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent),linear-gradient(to bottom,transparent,#000 6%,#000 94%,transparent);mask-composite:intersect}
+#play.sheet.wishbook #springOpts button.chosen:after,#play.sheet.wishbook #springOpts button.kept:after{top:0;right:5%}
+#play.sheet.wishbook #springOpts button small:empty{display:none}
+#play.sheet.wishbook #springOpts button:nth-child(-n+6):focus:not(:focus-visible){outline:0}
+#play.sheet.wishbook h2{color:#64402c}
+#play.sheet.wishbook #springOpts button:nth-child(-n+6){line-height:1.5}
+
+/* The dialog remains modal for keyboard focus, but the backdrop is the whole orchard. */
+#play.sheet.tree:where(.wishbook,.wishdetail,.illustrated){
+ --cream:#fff5dc;
+ --size:min(17dvh,36vw,168px);
+ box-sizing:border-box;isolation:isolate;background:transparent!important;border:none!important;outline:none;box-shadow:none!important;
+ width:100vw!important;height:100dvh;max-width:none;max-height:100dvh!important;
+ border-radius:0;margin:auto;padding:0!important;color:var(--cream);overflow:auto;scrollbar-width:none;
+}
+#play.sheet.tree::backdrop{background:radial-gradient(ellipse at 57% 20%,#854a588c,#482a47bb 60%,#142c35ee),linear-gradient(#6c334c75,#172b37b8);backdrop-filter:blur(8px)}
+#play.sheet.tree .canopy{position:fixed;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
+.canopy svg{position:absolute;top:-1%;left:-2%;width:min(34vw,310px)}
+.canopy svg:last-child{left:auto;right:-2%;transform:scaleX(-1)}
+.canopy i{position:absolute;line-height:1;color:#ffe5a2;text-shadow:0 0 6px #ffc769;animation:sparkle23 4s ease-in-out infinite alternate}
+@keyframes sparkle23{from{opacity:.28}to{opacity:1}}
+#play.sheet.tree .dismiss{position:fixed;top:max(9px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));background:#392b39a6;border:1px solid #ffe2b18c;z-index:5;box-shadow:none;outline:none;color:#fff6db}
+#play.sheet.tree h2{margin:0!important;color:#fff5d9!important;font:700 clamp(23px,3.6dvh,36px)/1.35 Book!important;letter-spacing:.09em;text-shadow:0 2px 5px #381927}
+#play.sheet.tree h2:before,#play.sheet.tree h2:after{color:#ffdb89}
+#play.sheet.tree>p{color:#ffe4d5!important;font:15px/1.55 Book!important;word-break:keep-all;text-shadow:0 2px 4px #342033}
+#play.sheet.wishbook.tree{display:flex;flex-flow:column;align-items:center}
+#play.sheet.wishbook.tree h2{margin-top:auto!important;padding-top:max(36px,env(safe-area-inset-top))}
+#play.sheet.wishbook.tree>p{margin:5px auto 0}
+#play.sheet.tree.wishbook #springOpts{width:min(98vw,calc(var(--size) * 2.68));grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;margin:0 auto auto;padding:0 0 max(8px,env(safe-area-inset-bottom))}
+#play.sheet.tree.wishbook #springOpts button:nth-child(-n+6){grid-column:auto;display:flex;align-items:center;justify-content:center;gap:0;position:relative;padding:calc(var(--size)*.18) 0 0;margin:0;color:#fff7dc;font:700 clamp(14px,2dvh,19px)/1.45 Book;text-shadow:0 2px 3px #402335;transition:transform .24s}
+#play.sheet.tree.wishbook #springOpts button:nth-child(odd):nth-child(-n+6){transform:translateY(-4%)}
+#play.sheet.tree.wishbook #springOpts button:nth-child(even):nth-child(-n+6){transform:translateY(4%)}
+#play.sheet.tree.wishbook #springOpts button:nth-child(-n+6):after{display:none}
+#play.sheet.tree.wishbook #springOpts button:nth-child(-n+6) small{display:none}
+#play.sheet.tree.wishbook #springOpts button:nth-child(-n+6):is(.chosen,.kept)>span:before{content:"♡ ";color:#ffb2af}
+#play.sheet.tree.wishbook #springOpts button:nth-child(-n+6).kept>span:before{content:"✦ ";color:#ffda7d}
+#play.sheet.tree .locket{display:grid;place-items:center;position:relative;background:#fff5e2;border-radius:49% 51% 48% 52% / 54% 48% 52% 46%;width:var(--size);height:var(--size);transform:rotate(var(--tilt, -3deg));box-shadow:0 6px 12px #2d162a55;transition:transform .24s;margin:0 auto 8px}
+#play.sheet.tree .locket:before{position:absolute;content:"";inset:-3px;border:4px dotted #fff2cc;border-radius:inherit}
+#play.sheet.tree .locket:after{position:absolute;content:"";inset:3px;border:1px dashed #c68f6c;border-radius:inherit}
+#play.sheet.tree .bow{position:absolute;width:40%;top:-12%;overflow:visible;filter:drop-shadow(0 1px 1px #6f3e3655)}
+#play.sheet.tree .locket .fairy{width:90%;height:auto;float:none;margin:0;border-radius:50%;mask-image:none;mix-blend-mode:multiply}
+#play.sheet.tree .fairy.pencil{background-image:url(sketches.png);width:82%;border-radius:36%}
+#play.sheet.tree.wishbook #springOpts button:hover .locket{transform:rotate(0) scale(1.04)}
+#play.sheet.tree.wishbook #springOpts button:nth-child(n+7){grid-column:auto;background:none;border:0;padding:11px 0 5px;min-height:44px;color:#ffe1bc;font-size:14px;text-shadow:0 2px 3px #402335}
+#play.sheet.tree.wishbook #springOpts button:nth-child(n+7) span{border-bottom:1px dashed #f1c985b5;padding-bottom:3px}
+#play.sheet.tree:is(.wishdetail,.illustrated){display:flex;flex-direction:column;align-items:center;--size:min(32dvh,64vw,280px)}
+#play.sheet.tree.wishdetail>.locket{margin-top:auto;flex-shrink:0;margin-bottom:16px}
+#play.sheet.tree.wishdetail:before{display:block;content:'';min-height:max(58px,8dvh)}
+#play.sheet.tree .preface{display:block;font:14px Book;color:#ffdb9f;margin:8px 0}
+#play.sheet.tree.wishdetail>p{font-size:17px!important;margin:10px 0 0;padding:0;width:min(83vw,420px)}
+#play.sheet.tree.wishdetail>p.clue{font:600 14px/1.6 Menu!important;color:#ffdda5!important;margin:16px auto 4px;width:min(85vw,390px)}
+#play.sheet.tree.wishdetail #springOpts{margin:17px auto auto;max-width:370px;width:90%;padding:0 0 25px;gap:5px}
+#play.sheet.tree.wishdetail #springOpts button{background:none;box-shadow:none;border:none;color:#fff2da;font:700 16px Book}
+#play.sheet.tree.wishdetail #springOpts button:first-child,.tree .gameNote button{color:#673740;background:#ffd7ba;clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%);border-radius:0}
+#play.sheet.tree.illustrated h2{margin-top:auto!important;padding-top:44px}
+#play.sheet.tree.illustrated p{margin:8px auto;width:83%}
+#play.sheet.tree.illustrated>.gameArt{float:none;flex-shrink:0;margin:8px auto;width:min(82vw,53dvh,410px);mix-blend-mode:normal;border-radius:49% 51% 46% 54%/45% 50% 50% 55%;box-shadow:0 0 0 5px #ffedc9,0 0 42px #ffc37644}
+#play.sheet.tree .gameNote{margin:15px auto auto;padding-bottom:20px;color:#ffedca}
+@media(orientation:landscape),(min-width:710px){
+ #play.sheet.tree.wishbook{--size:min(28dvh,22vw,188px)}
+ #play.sheet.tree.wishbook h2{padding-top:max(10px,env(safe-area-inset-top))}
+ #play.sheet.tree.wishbook #springOpts{width:min(96vw,calc(var(--size)*5 + 54px));grid-template-columns:repeat(6,minmax(0,1fr))}
+ #play.sheet.tree.wishbook #springOpts button:nth-child(n+7){grid-column:span 3}
+ #play.sheet.tree.wishbook #springOpts button:nth-child(-n+6){grid-column:span 2}
+ #play.sheet.tree.wishbook #springOpts button:nth-child(3n+2){transform:translateY(6%)}
+ #play.sheet.tree.wishbook #springOpts button:nth-child(3n+1),#play.sheet.tree.wishbook #springOpts button:nth-child(3n){transform:translateY(-3%)}
+}
+@media(max-height:560px) and (orientation:landscape){
+ #play.sheet.tree.wishbook{--size:calc(37dvh - 56px)}
+ #play.sheet.tree.wishbook .locket{margin-bottom:4px}
+ #play.sheet.tree.wishbook h2{font-size:21px!important}
+ #play.sheet.tree.wishbook #springOpts{padding-bottom:0}
+ #play.sheet.tree.wishbook #springOpts button:nth-child(-n+6){padding-top:14px}
+ #play.sheet.tree:is(.wishdetail,.illustrated){display:grid;grid-template-columns:42% 55%;align-content:center;justify-content:center;gap:0 2%;--size:min(31vw,64dvh)}
+ #play.sheet.tree.wishdetail:before{display:none}
+ #play.sheet.tree.wishdetail>.locket,#play.sheet.tree.illustrated>.gameArt{grid-column:1;grid-row:1/span 5;margin:auto;width:var(--size)}
+ #play.sheet.tree.illustrated>.gameArt{width:min(34vw,71dvh)}
+ #play.sheet.tree:is(.wishdetail,.illustrated)>:is(p,h2,.gameNote,.preface,#springOpts){grid-column:2;width:95%;margin:5px auto;padding:0}
+ #play.sheet.tree.illustrated h2{padding-top:0}
+ #play.sheet.tree.wishdetail>p{font-size:15px!important}
+ #play.sheet.tree.wishdetail #springOpts{margin:5px auto;padding:0}
+}
+@media(max-height:690px) and (orientation:portrait){#play.sheet.tree.wishbook{--size:calc(25dvh - 58px)}#play.sheet.tree.wishbook h2{padding-top:26px}#play.sheet.tree.wishbook>p{display:none}}
+@media(prefers-reduced-motion:reduce){.canopy i{animation:none}#play.sheet.tree .locket{transition:none}}
+
+#play.tree:not([open]){display:none!important}
+
+#play.sheet.tree .dismiss{background:#392b39ee}
+#play.sheet.tree .dismiss:focus-visible{outline:2px solid #ffe5a2}
+@media(orientation:landscape) and (max-height:560px){
+ #play.sheet.tree.wishbook h2{padding-top:12px}
+ #play.sheet.tree.wishbook #springOpts{row-gap:7px}
+ #play.sheet.tree.wishbook #springOpts button:nth-child(-n+6){padding-top:17px}
+ #play.sheet.tree.wishbook #springOpts button:nth-child(3n+2){transform:translateY(3%)}
+}
