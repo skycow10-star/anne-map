@@ -81,6 +81,7 @@ function restPose(){
   adjust:alive*idleWave(t,5.3,1.25),shift:alive*Math.sin(t*1.2)}
 }
 function idleAdult(isMarilla,dir){
+ if(familyPortrait(isMarilla,dir))return
  if(!talk.hidden||reduced.matches||!adults.length)return personOrMarilla(isMarilla,dir)
  const t=elapsed+(isMarilla?1.8:0)
  const breath=Math.sin(t*(isMarilla?1.8:1.53))

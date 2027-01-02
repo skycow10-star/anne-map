@@ -294,7 +294,7 @@ function townDraw(){
    }
   }
  }
- if(!talk.hidden&&$('who').textContent.includes('앤'))bubble(s.x,s.y-68)
+ if(!talk.hidden&&$('who').textContent.includes('앤'))bubble(s.x,s.y-anneHeight()-11)
  const hour=life().time
  box(camX,camY,vw,vh,['#ffdc8911','#fff6cb09','#e3663835','#17204599'][hour])
  if(quarter()!==3&&hour<2&&!rainToday()&&!reduced.matches){
@@ -410,6 +410,10 @@ function townMap(){
 
 const walkingFriends=new Map()
 function walkFriend(a,x,y,dir){
+ if(a.actor<4&&schoolYear()>=29){
+  const step=a.moving&&talk.hidden&&!reduced.matches?Math.floor(a.distance/11)%4:0
+  return olderFriend(a.actor,x,y,dir===3,step)
+ }
  const row={16:0,0:1,2:2,10:3}[a.actor]
  if(row==null||!a.moving||!talk.hidden||reduced.matches)return villageActor(a.actor,x,y,dir)
  const img=$('villageWalk'),k=Math.floor(a.distance/10)%4,key=row*4+k
@@ -422,6 +426,8 @@ function walkFriend(a,x,y,dir){
  const tile=walkingFriends.get(key)
  wrap(x,y,()=>{
   if(dir===3)c.scale(-1,1)
+  const scale=a.actor<4?friendHeight(a.actor)/56:a.actor===10?1+.18*cap((schoolYear()-15)/16,0,1):1
+  c.scale(scale,scale)
   c.drawImage(tile,-tile.width/4,-tile.height/2+1,tile.width/2,tile.height/2)
  })
 }

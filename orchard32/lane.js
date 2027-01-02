@@ -108,6 +108,7 @@ function errandsHere(){
 const questStop=()=>errandsHere()[0]||episode()
 function chapterTarget(x,y){
  const t=episode()
+ if(s.quest.n===27&&s.quest.i===1&&Math.abs(x-89)<32&&Math.abs(y-126)<48)return t
  return errandsHere().find(a=>Math.hypot(x-a[0],y-observationY(a[1],a[2])+14)<24)||(Math.abs(x-t[0])<26&&y>=t[1]-96&&y<t[1]+15?questStop():null)
 }
 function qRoom(){
@@ -145,7 +146,7 @@ function chapterAction(){
   ;(q.found??=[]).push(t[3]);chime(520+q.found.length*100)
   toast(t[2]+(errandsHere().length?'':' · '+a[2]));update();save();return
  }
- s.face=s.x<a[0]?1:3
+ s.face=q.n===27&&q.i===1?2:s.x<a[0]?1:3
  const finish=()=>{
   const old=a[3],from=storyPlace(a)
   delete q.found
@@ -188,6 +189,9 @@ function tinyTrial(task,finish){
 }
 const visitors=[]
 function villageActor(n,x,y,direction){
+ if(n===12||n===13)n-=12
+ if(n<4&&schoolYear()>=29)return olderFriend(n,x,y,direction?direction===3:s.x<x)
+
  if(n===17||n===18)return wrap(x,y,()=>idleAdult(n===17,s.x<x?3:1))
  if(!visitors[n]){
   const img=$(n===16?'mrsLynde':'classmates'),w=img.naturalWidth/4,h=img.naturalHeight/4
@@ -197,7 +201,8 @@ function villageActor(n,x,y,direction){
  }
  const tile=visitors[n]
  wrap(x,y,()=>{
-  pose(tile,castNames[n],0,0,tile.width/2,tile.height/2,direction?direction===3:s.x<x)
+  const scale=n<4?friendHeight(n)/56:n===10?1+.18*cap((schoolYear()-15)/16,0,1):1
+  pose(tile,castNames[n],0,0,tile.width*scale/2,tile.height*scale/2,direction?direction===3:s.x<x)
  })
 }
 function chapterDraw(){
@@ -211,7 +216,7 @@ function chapterDraw(){
  c.fillStyle=paper;c.fillRect(0,0,vw,vh)
  for(let u=0;u<vw;u+=22)for(let v=0;v<vh;v+=22)box(u+(v%44?11:0),v,2,2,'#ffe3af10')
  c.save();c.translate(-camX,-camY)
- if(m===9||m===10){stamp(roomPics[m-7],0,0);if(m===10)showFurnishings(true)}
+ if(m===9||m===10){stamp(roomPics[m-7],0,0);if(m===10){showFurnishings(true);mirrorAtRoom()}}
  else if(m===11)c.drawImage($('laneRoad'),0,0,w,h)
  else{
   const bg=$('village'),bw=bg.naturalWidth/3,bh=bg.naturalHeight/3
@@ -241,19 +246,19 @@ function chapterDraw(){
  if(q.n===10&&q.i===3)wrap(96,214,()=>idleAdult(true,1))
  if(q.n===15&&q.i===1)villageActor(7,327,192)
  if(q.n===18&&q.i===2)villageActor(0,88,197)
- if(q.n===36&&q.i===2)wrap(240,213,()=>idleAdult(true,3))
+ if(q.n===36&&q.i===2)wrap(224,213,()=>idleAdult(true,1))
  function guest(){
   if(!Number.isFinite(n))return
   oval(x,y,12,4,shadow);villageActor(n,x,y)
  }
  if(s.y>=y)guest()
  oval(s.x,s.y,12,4,shadow)
- if(s.quest.n>=30){c.save();c.translate(s.x,s.y);c.scale(1.07,1.14);c.translate(-s.x,-s.y);drawAnne();c.restore()}
- else drawAnne()
+ drawAnne()
+ if(q.n===27&&q.i===2&&!talk.hidden&&anneLook()==='crop')fallenHair()
  if(s.y<y)guest()
  if(m===9&&s.y<=157)tableFront(true)
- if(talk.hidden&&!items.length&&(s.guide||!sceneThoughts[q.n+'.'+q.i]))marker(x,y-(Number.isFinite(n)?82:24),false)
- if(!talk.hidden&&who.includes('앤'))bubble(s.x,s.y-(q.n>=30?78:70))
+ if(talk.hidden&&!items.length&&!(q.n===27&&q.i===1)&&(s.guide||!sceneThoughts[q.n+'.'+q.i]))marker(x,y-(Number.isFinite(n)?82:24),false)
+ if(!talk.hidden&&who.includes('앤'))bubble(s.x,s.y-anneHeight()-11)
  else if(!talk.hidden&&Number.isFinite(n)&&who.includes(castNames[n]))bubble(x,y-80)
  c.restore()
 }

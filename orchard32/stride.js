@@ -136,10 +136,10 @@ function buildRig(view,night,bag){
 }
 function walkingAnne(dir,g,bend){
  const side=dir%2===1,back=dir===2
- const night=s.room===2&&(s.home===5||s.home===6||s.newHome<=2)
+ const night=!anneLook()&&s.room===2&&(s.home===5||s.home===6||s.newHome<=2)
  const bag=!s.returnTo&&!night&&!s.settled&&(!s.room||s.home===1)
- const view=side?1:dir,key=view+(night?4:bag?8:0)
- if(!walkRig.has(key))walkRig.set(key,buildRig(view,night,bag))
+ const view=side?1:dir,kind=anneLook(),key=kind?kind+view:view+(night?4:bag?8:0)
+ if(!walkRig.has(key))walkRig.set(key,kind?olderRig(kind,view):buildRig(view,night,bag))
  const rig=walkRig.get(key),mirror=dir===3?-1:1
  const settle=easeShot(g.rest/.19),power=g.weight*(1-settle)
  const swing=g.side*Math.cos(pi*g.t)*power
@@ -263,7 +263,12 @@ function walkingAnne(dir,g,bend){
 
 function drawAnne(){
  c.save();c.translate(s.x,s.y)
- if(cast.length&&talk.hidden&&onFoot()){
+ const look=anneLook(),scale=anneHeight()/57
+ c.scale(1+(scale-1)*.74,scale)
+ if(look&&!talk.hidden){
+  const tile=anneFrame(look,s.face%2?1:s.face)
+  pose(tile,'앤',0,1,50,58,s.face===3)
+ }else if(cast.length&&talk.hidden&&onFoot()){
   const {dir,bend}=turnPose()
   let pose=gait
   if(!pose||dist(pose.x,pose.y,s.x,s.y)>.1){

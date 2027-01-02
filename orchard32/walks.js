@@ -109,7 +109,7 @@ function walkEffects(){
  if(!w)return
  if(!life().together||s.quest)return
  if(w.crown===life().day){
-  for(const [x,y] of [[s.x,s.y],locals[1]])for(let i=-2;i<=2;i++)flower(x+i*4,y-58+i*i,'#fff4cf')
+  for(const [x,y,h] of [[s.x,s.y,anneHeight()],[locals[1][0],locals[1][1],friendHeight(0)]])for(let i=-2;i<=2;i++)flower(x+i*4,y-h+i*i,'#fff4cf')
  }
  if(w.mail){
   const t=reduced.matches?0:elapsed
