@@ -10,6 +10,19 @@ game = game[:game.index('let s=fresh()')] + (root/'bridge49.js').read_text('utf8
 game = game.replace('function save(){','function save(){\n if(leaving49)return')
 game = game.replace('innerWidth/282,innerHeight/295','innerWidth/(s.week?282:240),innerHeight/295')
 home = (root/'home.js').read_text('utf8')
+# The painted bedroom floor starts below the window sill. Keep the window
+# clickable at glass height while walking to the clear floor in front of it.
+home = home.replace('function roomsClear(x,y){','''const bedroomFloor49=152
+function roomsClear(x,y){
+ if(upstairs()&&y<bedroomFloor49)return false''')
+game = game.replace('// Earlier builds','''for(const windowSpot of [story[5],hearth[8],personal[0]])windowSpot[1]=bedroomFloor49
+if(upstairs()&&s.y<bedroomFloor49)s.y=Math.max(bedroomFloor49,s.x>=288?180:0)
+// Earlier builds''',1)
+game = game.replace(' if(goal&&hit(goal[0],goal[1],21,', ''' if(upstairs()&&hit(200,137,47,111)){
+  const windowSpot=[goal,...places()].find(t=>t===story[5]||t===hearth[8]||t===personal[0])
+  if(windowSpot)return windowSpot
+ }
+ if(goal&&hit(goal[0],goal[1],21,''')
 home = home.replace("trackCamera('room'+s.room,x,y)", """if(bed&&s.newHome===9&&!s.settled&&vw<400)
   x=Math.min(400-vw,Math.max(x,Math.min(s.x-32,329-vw)))
  trackCamera('room'+s.room,x,y)""")
