@@ -830,12 +830,13 @@ const prelude=[
 function introUI(){
  label('place',s.intro?'초록지붕집 부엌':'린드 부인의 창가')
  label('goal','제1장 · '+titles[0])
- label('go',['지나가는 마차 살피기','마릴라에게 인사하기',s.guide?'식탁 살펴보기':'조금 더 살펴보기'][s.intro]+'　›')
+ label('go',['지나가는 마차 살피기','마릴라에게 인사하기','식탁 살펴보기'][s.intro]+'　›')
  go.hidden=!talk.hidden;$('help').hidden=true;focus=null
 }
 function introAct(){
  speak(prelude[s.intro],()=>{
   s.intro++
+  if(s.intro===1)return introAct()
   if(s.intro===3){
    s.observed=true;s.intro=-1;followX=followY=null;s.stationIntro=true
    startStation()
@@ -849,10 +850,6 @@ function introDraw(windowShot=false){
  if(windowShot||!s.intro){
   const travel=windowShot&&film?.replay?film.time:elapsed
   windowRoad49(travel,cy)
-  for(const a of [0,vw-13])panel(a,-4,13,vh+8,oak)
-  panel(0,vh-23,vw,24,oak);panel(0,vh-25,vw,6,'#d09558')
-  for(let i=0;i<9;i++)oval(14+i*4,vh-22-i*4,6,4,i%2?pine:'#789342')
-  pottery(26,vh-25,'#c27248')
  }else{
   box(0,0,vw,vh,'#243d36')
   const scale=Math.min(vw/243,Math.max(1,area/150),2.1)
@@ -878,10 +875,10 @@ const thoughts={
  prayer:{title:'눈을 감으면 무엇이 먼저 떠오르나요?',options:[
  ['꽃이 터널을 이루던 길','하얀 꽃가지들이 머리 위로 맞닿던 길이요. 그 아래선 저절로 조용해졌어요.'],
  ['저녁 햇살이 흩어지던 호수','호수에 반짝이던 빛이요. 그걸 처음 봤을 땐 가슴이 벅차서 숨도 못 쉬겠더라고요.']]},
- flowers:{title:'꽃길에서 무엇이 먼저 눈에 들어왔나요?',options:[
- ['맞닿은 꽃가지','두 줄로 선 사과나무들이 꼭 손을 잡은 것 같아요. 그 아래를 마차로 지나고 있다니!'],
- ['내리는 꽃잎','아저씨, 어깨 위에 꽃잎이 내려앉았어요. 눈이 온 것 같은데 하나도 춥지 않아요!']]},
- lake:{title:'앤의 눈으로 물가를 바라보세요',options:[
+ flowers:{title:'아저씨, 저기 좀 보세요!',options:[
+ ['손을 맞잡은 꽃가지','두 줄로 선 사과나무들이 꼭 손을 잡은 것 같아요. 그 아래를 마차로 지나고 있다니!'],
+ ['눈처럼 내리는 꽃잎','아저씨, 어깨 위에 꽃잎이 내려앉았어요. 눈이 온 것 같은데 하나도 춥지 않아요!']]},
+ lake:{title:'저 물가에 뭐가 보이니, 앤?',options:[
  ['물 위의 빛','햇빛이 물 위에서 잘게 부서져요. 보석을 한 움큼 뿌려 놓은 것 같아요.'],
  ['건너편의 집','저 창문에서도 이 물결이 보이겠죠? 다이애나도 지금 여길 보고 있을까요?']]},
  name:{title:'앤은 왜 이름을 바꾸고 싶을까요?',options:[
@@ -895,7 +892,9 @@ function chooseThought(id){
   const button=document.createElement('button')
   button.textContent=title
   button.onclick=()=>{
-   s.thoughts[id]=i;modal.close()
+   modal.close()
+   if(riding()&&(id==='flowers'||id==='lake'))return answerRide49(id,i)
+   s.thoughts[id]=i
    if(id==='name'&&dialogue[0]?.[0]==='마릴라'){
     dialogue[0]=['마릴라',i?'짧다고 평범한 건 아니란다. 앤은 참 좋은 이름이야.':'고개를 좀 들어 보렴. 앤이라는 이름도 고개를 들고 말할 만큼 좋은 이름이다.']
     fitTalk([['앤',line],...dialogue])
@@ -907,7 +906,7 @@ function chooseThought(id){
  modal.showModal()
  $('prompt').focus({preventScroll:true})
 }
-$('thought').oncancel=()=>more()
+$('thought').oncancel=e=>{if(riding())e.preventDefault();else more()}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let lineStart=0,vision=null
 function showLine(a,b){
@@ -2031,13 +2030,6 @@ function laneNavigate49(x,y){
  navigateTown(a,b,s.x-yardX,s.y-yardY,(u,v)=>clear(u+yardX,v+yardY))
  for(const p of path){p[0]+=yardX;p[1]+=yardY}
 }
-function laneSteer49(x,y,dir){
- if(dir>0&&dist(x,y,...events[4])<22)return [0,0]
- const [a,b,i]=lanePoint49(x-yardX,y-yardY)
- const j=dir>0?i:i-1
- const [u,v]=dist(a,b,...lane49[j])<12&&lane49[j+dir]?lane49[j+dir]:lane49[j]
- return [u+yardX-x,v+yardY-y]
-}
 function laneName49(){
  const x=s.x-yardX,y=s.y-yardY
  if(y>1000)return '반짝이는 호수'
@@ -2117,7 +2109,7 @@ const finds=[
  [1607,382,'물가의 불빛','저녁별','물 속에도 하늘이 하나 더 있어. 저 별은 위에 뜬 걸까, 아래에 뜬 걸까?'],
  [2058,602,'창가의 꽃','나의 창문','저 창문 중 하나가 내 방 창문일까? 내일 아침엔 어떤 풍경이 나를 깨워 줄까?']
 ]
-// Road dialogue has its own clock. It never owns the canvas, keys or path.
+// Travel and conversation share one clock. The two named views pause for a reply.
 const chatter49=document.createElement('div')
 chatter49.id='carriageTalk49'
 chatter49.hidden=true
@@ -2128,9 +2120,8 @@ document.body.append(chatter49)
 
 function roadLines49(stage){
  const lines=withMemories(events[stage][3])
- // Keep naming the road, naming the lake and recognising the house interactive.
- const split=stage===4?lines.length-events[4][3].length:lines.findIndex(row=>row[0]==='?')
- const moving=lines.slice(0,split),arrival=lines.slice(split)
+ const split=lines.findIndex(row=>row[0]==='?')
+ const moving=stage===4?lines.slice(0,-2):lines.slice(0,split)
  if(stage===2){
   moving.splice(0,1,['앤','아저씨, 제가 말을 너무 많이 하나요?'])
   moving.splice(2,1,['앤','그런 말씀은 처음이에요! 제 머리는 무슨 색 같으세요?'])
@@ -2147,59 +2138,131 @@ function roadLines49(stage){
    ['앤','저 개울도 집에 가는 길일까요? 물소리가 꼭 콧노래 같아요.'],
    ['앤','이제 저 나무들 뒤에 뭐가 나올지 맞혀 볼까요?'])
  }
- return {moving,arrival}
-}
-let ridingScript49,lastRider49
-function rideState49(){
- if(s.ride49?.stage!==s.stage)s.ride49={stage:s.stage,i:0,left:0}
- if(ridingScript49?.state!==s.ride49){
-  ridingScript49={state:s.ride49,...roadLines49(s.stage)}
-  lastRider49=null
+ if(stage===4)moving.push(...lines.slice(-2))
+ // Resume immediately after a choice. Its response and the naming line
+ // accompany the first stretch of the next leg, including after a reload.
+ const previous=stage===3?'flowers':stage===4?'lake':null
+ if(previous&&s.autoReply49===previous){
+  const answer=thoughts[previous].options[s.thoughts[previous]]
+  if(answer)moving.unshift(['앤',answer[1]],events[stage-1][3].at(-1))
  }
- return ridingScript49
+ return moving
 }
-function arrive49(){
- const {state,moving,arrival}=rideState49()
- chatter49.hidden=true
- const i=state.i+(state.left>0&&state.read>=1.15?1:0)
- // A quick driver can reach the landmark before hearing all the story.
- // Leave the optional chatter on the road, but retain every essential line.
- return [...moving.slice(i,s.stage===4?1:moving.length),...arrival]
+let rideCache49
+function ridePath49(stage){
+ if(stage===2)return [[670,654],...road.slice(3,7),events[2].slice(0,2)]
+ if(stage===3)return [events[2].slice(0,2),...road.slice(7,9),events[3].slice(0,2)]
+ return [...lane49.slice(1,-1).map(([x,y])=>[x+yardX,y+yardY]),events[4].slice(0,2)]
 }
+function rideState49(){
+ if(rideCache49&&rideCache49.state===s.ride49&&s.ride49.stage===s.stage)return rideCache49
+ const points=ridePath49(s.stage),lines=roadLines49(s.stage)
+ const lengths=[0],times=[0]
+ for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]+dist(...points[i-1],...points[i]))
+ for(const [,text] of lines)times.push(times.at(-1)+cap(.95+text.length*.08,2.35,5.5))
+ const duration=times.at(-1)+.45
+ if(!s.ride49?.auto||s.ride49.stage!==s.stage){
+  // Resume manual-drive saves on the nearest segment instead of going back to the hotel.
+  let best=Infinity,along=0
+  for(let i=1;i<points.length;i++){
+   const [x,y]=points[i-1],[a,b]=points[i],len=lengths[i]-lengths[i-1]
+   const t=cap(((s.x-x)*(a-x)+(s.y-y)*(b-y))/(len*len),0,1)
+   const d=dist(x+(a-x)*t,y+(b-y)*t,s.x,s.y)
+   if(d<best){best=d;along=lengths[i-1]+t*len}
+  }
+  s.ride49={auto:true,stage:s.stage,time:duration*along/lengths.at(-1)}
+ }
+ return rideCache49={state:s.ride49,lines,points,lengths,times,duration}
+}
+function answerRide49(id,i){
+ s.thoughts[id]=i
+ s.autoReply49=id
+ s.stage++
+ if(id==='lake')bridge49()
+ delete s.ride49
+ stop();update();save()
+}
+function drive49(dt){
+ if(document.hidden||document.querySelector('dialog[open]')||film)return
+ const {state,points,lengths,times,lines,duration}=rideState49()
+ const t=state.time=Math.min(duration,state.time+dt)
+ // Ramp up and brake gently without changing speed at dialogue boundaries.
+ const ramp=1.6
+ const travel=t<ramp?t*t/(2*ramp):t>duration-ramp?duration-ramp-(duration-t)**2/(2*ramp):t-ramp/2
+ const distance=lengths.at(-1)*travel/(duration-ramp)
+ let j=1
+ while(j<points.length-1&&lengths[j]<distance)j++
+ const [x,y]=points[j-1],[a,b]=points[j]
+ const f=cap((distance-lengths[j-1])/(lengths[j]-lengths[j-1]),0,1)
+ const beforeX=s.x,beforeY=s.y
+ s.x=x+(a-x)*f;s.y=y+(b-y)*f;s.face=1
+ moving=t<duration
+ phase+=dist(beforeX,beforeY,s.x,s.y)*2*pi/62
+ update()
+ if(t>=duration){
+  stop();chatter49.hidden=true
+  if(s.stage===4){
+   s.stage=5;s.x=1918;s.y=639;s.face=2
+   delete s.ride49;delete s.autoReply49
+   update();save()
+  }else{
+   save()
+   chooseThought(s.stage===2?'flowers':'lake')
+  }
+  return
+ }
+ let i=0
+ while(i+1<lines.length&&times[i+1]<=t)i++
+ if(state.i!==i){
+  state.i=i
+  const [name,text]=lines[i]
+  noteLine(name,text)
+  if(text.includes('‘기쁨의 하얀 길’')||text.includes('‘반짝이는 호수’'))vision={start:elapsed,water:text.includes('호수')}
+  save()
+ }
+}
+function arriving49(){
+ return !s.week&&!s.quest&&!s.returnTo&&!s.coast&&!s.visitDone&&
+  ((!s.room&&!s.home&&(s.stage===5||s.stage===6))||(s.arrival49&&s.room===1&&s.home===1))
+}
+function walkHome49(){
+ if(document.hidden||document.querySelector('dialog[open]'))return true
+ if(s.stage===6&&!s.room){
+  s.arrival49=true
+  focus=doorstep;homeAction()
+  return true
+ }
+ const target=s.room?story[1]:events[5]
+ if(s.room&&document.body.classList.contains('changing49'))return true
+ if(path.length&&pending===target)return false
+ if(dist(s.x,s.y,...target)<(s.room?27:40)){
+  stop();focus=target;act()
+  return true
+ }
+ approach(target)
+ return !path.length
+}
+let porchLine49='',porchTime49=0
 function rideTick49(dt){
+ if(s.stage===5&&!talk.hidden&&!film&&!document.hidden&&!document.querySelector('dialog[open]')){
+  const text=$('words').textContent
+  if(porchLine49!==text){
+   porchLine49=text;porchTime49=1.2+text.length*.09
+  }
+  porchTime49-=dt
+  if(porchTime49<=0){porchLine49='';more()}
+ }
  if(s.week||!riding()||!talk.hidden||document.hidden||document.querySelector('dialog[open]')||film||opening()){
   chatter49.hidden=true;return
  }
- const {state,moving}=rideState49()
- if(state.left>0){
-  state.read=(state.read||0)+dt
-  state.left=Math.max(0,state.left-dt)
-  if(!state.left){state.i++;state.read=0}
- }
- if(!state.left&&s.stage===4){
-  // Keep the window exchange together, even if a fast driver has passed it.
-  const x=s.x-yardX,y=s.y-yardY
-  if(state.i===3&&x>1300)state.i=6
-  if(state.i===6&&x>1520)state.i=7
-  if(state.i===3&&y>880||state.i===6&&x<1275||state.i===7&&x<1450){
-   chatter49.hidden=true;return
-  }
- }
- const line=moving[state.i]
+ const {state,lines}=rideState49()
+ const line=lines[state.i]
  if(!line){chatter49.hidden=true;return}
- if(!state.left&&(
-   (s.stage===2&&state.i>=5&&s.x<889)||
-   (s.stage===3&&state.i>=1&&s.x<1240))){
-  chatter49.hidden=true;return
- }
  const [name,text]=line
- if(lastRider49!==line){
-  lastRider49=line
-  state.left=state.left||cap(.85+text.length*.077,2.1,5.2)
+ if(words49.textContent!==text){
   rider49.textContent=name
   words49.textContent=text
   chatter49.dataset.speaker=name
-  noteLine(name,text)
  }
  chatter49.hidden=false
  const anchor=(s.x-camX+(s.face===3?1:-1)*(name==='매슈'?10:37))*innerWidth/vw
@@ -2215,17 +2278,6 @@ function rideTick49(dt){
 
 if(s.stage>=4)moveFinds49()
 const riding=()=>!s.parked&&s.stage>=2&&s.stage<=4
-function walkBreak(){
- if(!talk.hidden||!riding())return
- const {x,y,face}=s
- const spots=[[0,26],[0,-26],[-30,16],[30,-16],[0,10],[0,-10]]
- const spot=spots.find(([dx,dy])=>clear(x+dx,y+dy,false))
- if(!spot)return toast('조금 더 넓은 길에서 내려 보세요')
- stop();s.parked=[x,y,'마차로 돌아가기',face]
- s.x+=spot[0];s.y+=spot[1];s.face=0;update();save()
- toast('잠시 산책해요 · 마차를 누르면 다시 출발해요')
-}
-$('walk').onclick=walkBreak
 $('guide').onclick=()=>{s.guide=!s.guide;preferences();update();save()}
 $('thoughtSwitch').onclick=()=>{
  const w=wishState()
@@ -2283,6 +2335,7 @@ function sceneName(){
 // Keep the interface live. Only dissolve the world behind it.
 let shade=null
 function clearSceneFade(){
+ document.body.classList.remove('changing49')
  for(const node of [outgoing,shade]){
   if(!node)continue
   for(const anim of node.getAnimations())anim.cancel()
@@ -2300,6 +2353,7 @@ function prepareScene(){
   clearSceneFade()
   return
  }
+ const openingCut=['window','kitchen','road','film1'].includes(from)&&['window','kitchen','road','film1'].includes(next)
  const dawn=from==='sleep'||next==='room2day'&&['film2','film6','room2night'].includes(from)
  const cut=from.startsWith('film')||next.startsWith('film')
  const duration=dawn?980:cut?590:760
@@ -2325,6 +2379,15 @@ function prepareScene(){
  canvas.after(layer,wash)
  outgoing=layer;shade=wash
  const options={duration,easing:'cubic-bezier(.37,0,.28,1)',fill:'both'}
+ if(openingCut){
+  document.body.classList.add('changing49')
+  wash.style.background='radial-gradient(ellipse,#514232,#24382f)'
+  layer.animate([{opacity:1},{opacity:1,offset:.4},{opacity:0,offset:.41},{opacity:0}],options)
+  const fade=wash.animate([{opacity:carry},{opacity:1,offset:.38},{opacity:1,offset:.44},{opacity:0}],options)
+  setTimeout(()=>{if(outgoing===layer)document.body.classList.remove('changing49')},duration*.48)
+  fade.onfinish=()=>{if(outgoing===layer)clearSceneFade()}
+  return
+ }
  layer.animate([{opacity:1},{opacity:1,offset:.21},{opacity:0,offset:.74},{opacity:0}],options)
  wash.animate([{opacity:carry},{opacity:dawn?.64:cut?.24:.43,offset:.47},{opacity:0}],options).onfinish=()=>{
   if(outgoing===layer)clearSceneFade()
@@ -2368,13 +2431,13 @@ function more(){
 }
 talk.onclick=more
 function label(id,v){if($(id).textContent!==v)$(id).textContent=v}
-function update(){baseUpdate();if(s.week)weekHud()}
+function update(){baseUpdate();$('hud').classList.toggle('hint49',!!s.guide||!!focus||!!s.coast);if(arriving49())go.hidden=true;if(s.week)weekHud()}
 function baseUpdate(){
  if(!s.returnTo&&!$('fieldExtra').hidden){$('fieldExtra').hidden=true;go.classList.remove('paired')}
  clockUI();springUI();gardenUI();syncWishes()
  $('dream').hidden=!s.returnTo||!talk.hidden
  if(s.returnTo)dreamLabel()
- $('walk').hidden=!riding()||!talk.hidden
+ $('walk').hidden=true
  if(inTown())return townUI()
  if(looking)leaveLook()
  if(s.quest)return chapterUI()
@@ -2390,6 +2453,11 @@ function baseUpdate(){
  label('place',s.stage>=4?laneName49():x<535?'브라이트 리버 역':x<816?'호텔 마당':x<1165?(s.stage>=3?'기쁨의 하얀 길':'사과꽃 길'):x<1330?'뉴브리지':x<1670?(s.stage>=4?'반짝이는 호수':'배리 씨네 연못'):'초록지붕집')
  if(gateHere()&&dist(s.x,s.y,...gate)<33){
   focus=gate;label('goal','헛간과 과수원으로');label('go','농장 산책　›');go.hidden=!talk.hidden;return
+ }
+ if(riding()){
+  focus=null;go.hidden=$('help').hidden=true
+  label('goal','매슈와 함께 가는 길')
+  return
  }
  if(s.stage===6){houseUpdate(ready);return nearbyPerson()}
  let goal=objective(),arrow=''
@@ -2407,7 +2475,7 @@ function act(){
  if(!talk.hidden)return more()
  if(opening())return introAct()
  if(s.coast)return coastAct()
- if(!focus)return
+ if(riding()||!focus)return
  if(inTown())return townAction()
  if(s.quest)return chapterAction()
  if(s.returnTo)return farmAction(focus)
@@ -2426,15 +2494,10 @@ function act(){
  let n=s.stage
  if(!n)s.face=s.x<399?1:3
  if(n===5)s.face=2
- speak(riding()?arrive49():events[n][3],()=>{
+ speak(events[n][3],()=>{
  s.stage++
  if(n===0){footsteps=[];companion={x:399,y:649,face:3,phase:0};s.face=s.x<399?1:3}
- if(n===1){s.x=670;s.y=654;s.face=1;toast('마차를 몰고 동쪽 꽃길로 가요')}
- if(n===2)toast('기쁨의 하얀 길　·　이름을 지었어요')
- if(n===3)bridge49()
- if(n===3)toast('반짝이는 호수　·　이름을 지었어요')
- if(n===4){s.x=1918;s.y=639;s.face=2}
- if(n===5)toast('현관에서 부엌으로 들어갈 수 있어요')
+ if(n===1){s.x=670;s.y=654;s.face=1}
  })
  }else{
  const f=focus,i=finds.indexOf(f)
@@ -2529,6 +2592,7 @@ function targetAt(worldX,worldY){
  return finds.find((f,i)=>canDiscover(i)&&hit(f[0],f[1],24,65))
 }
 function approach(t){
+ if(riding())return
  stop()
  $('help').hidden=true
  if(t===focus)return act()
@@ -2563,6 +2627,7 @@ function tap(x,y){
 }
 $('hud').onclick=()=>{
  $('hud').blur()
+ if(riding()||arriving49())return
  if(!s.guide&&talk.hidden&&s.quest&&!s.quest.road&&errandsHere().length)return thoughtTick(0,true)
  if(s.quest&&talk.hidden)return approach(s.quest.road?hamlet[s.quest.road]:questStop())
  if(farmReady()&&talk.hidden)return dayBook()
@@ -2580,8 +2645,10 @@ $('hud').onclick=()=>{
 }
 canvas.addEventListener('contextmenu',e=>{if(drag?.pet)e.preventDefault()})
 canvas.onpointerdown=e=>{
+ if(document.body.classList.contains('changing49'))return
  if(!e.isPrimary||e.button!==0)return
  if(!talk.hidden)return more()
+ if(riding()||arriving49())return
  document.activeElement.blur()
  if(drag)return
  if(pressSite(e))return
@@ -2632,7 +2699,7 @@ window.onkeydown=e=>{
  if(e.target.tagName==='BUTTON'&&e.code!=='KeyE'&&e.target!==talk&&e.target!==go)return
  e.preventDefault();if(!e.repeat)act();return
  }
- if(!talk.hidden)return
+ if(!talk.hidden||riding()||arriving49())return
  if(e.code==="KeyF"&&s.coast&&s.coast.index<5)return inspectShore()
  if(gardenKeys(e))return
  if(e.code==='ShiftLeft'||e.code==='ShiftRight'){keys.add(e.code);return}
@@ -2680,6 +2747,8 @@ function followAnne(dt){
  }
 }
 function move(dt){
+ if(riding())return drive49(dt)
+ if(arriving49()&&walkHome49(dt))return
  if(looking&&keys.size)leaveLook()
  if(opening())return
  if(s.returnTo&&growTick(dt))return
@@ -2701,8 +2770,7 @@ function move(dt){
   dx=path.length?path.at(-1)[0]-s.x:0
   dy=path.length?path.at(-1)[1]-s.y:0
  }else{
-  if(riding()&&s.stage===4&&dx&&!dy)[dx,dy]=laneSteer49(x,y,Math.sign(dx))
-  else if(riding()&&dx&&!dy)dy=cap((ry(x+dx*12)-y)/12,-1.45,1.45)
+  if(riding()&&dx&&!dy)dy=cap((ry(x+dx*12)-y)/12,-1.45,1.45)
   if(riding()&&drag?.move&&!keys.size)speed*=Math.min(1,Math.hypot(vx,vy))
  }
  const r=Math.hypot(dx,dy)
@@ -2714,7 +2782,7 @@ function move(dt){
  else path=[]
  }
  let d=dist(x,y,s.x,s.y)
- if(riding()){if(Math.abs(s.x-x)>.12&&(s.stage!==4||Math.abs(s.x-x)>Math.abs(s.y-y)*.65))s.face=s.x>x?1:3}
+ if(riding()){if(Math.abs(s.x-x)>.12)s.face=s.x>x?1:3}
  updateGait(x,y,dt)
  followMotion(s.x-x,s.y-y,d,dt)
  if(moving&&!d)save()
@@ -2888,7 +2956,7 @@ function draw(){
  for(let i=0;i<40;i++){let x=878+(i*37+elapsed*4)%330,y=ry(x)+Math.sin(elapsed+i)*33;box(x,y,2,2,'#fffdea')}
  }
  if(!morning()||s.coast?.index===8)dusk(layers49)
- if(!talk.hidden){
+ if(!talk.hidden&&!$('thought').open){
  const who=$('who').textContent
  const mat=who.includes('매슈')
  const x=mat&&!s.stage?399:mat&&s.stage===1?companion.x:mat&&s.stage>=5?1940:s.x+(riding()?(s.face===3?1:-1)*(mat?10:39):0)
@@ -2900,9 +2968,9 @@ function draw(){
  }
  }
  if(talk.hidden){
- if(s.guide)finds.forEach(([x,y],i)=>{if(canDiscover(i)&&finds[i]!==focus&&!s.seen.includes(i))marker(x,y-20,true)})
+ if(!riding()&&s.guide)finds.forEach(([x,y],i)=>{if(canDiscover(i)&&finds[i]!==focus&&!s.seen.includes(i))marker(x,y-20,true)})
  const event=s.stage===6&&s.home===11&&s.shoreDone?null:objective()
- if(s.guide&&event&&event!==focus){
+ if(!riding()&&s.guide&&event&&event!==focus){
  let [x,y]=event
  marker(x,y-(s.stage===0?86:s.stage===1?74:24),false)
  }}
@@ -3758,7 +3826,7 @@ const dots41=make41('div','dots41',face41)
 for(let j=0;j<3;j++)make41('i','bud41',dots41)
 let clockState41='',loc41='',locTimer41
 const locName41=make41('div','loc41',document.body)
-const tools41=make41('button','prefs41',$('actions'),'⚙')
+const tools41=make41('button','prefs41',$('actions'),'설정')
 btn41(tools41,'설정',settings41)
 function settings41(){
  const actions=[['음악',s.music?'켜짐':'꺼짐',()=>$('music').click()],['효과음',s.effects?'켜짐':'꺼짐',()=>$('effects').click()],['글자 크기',s.large?'크게':'보통',()=>$('size').click()],['길 안내',s.guide?'켜짐':'꺼짐',()=>$('guide').click()]]
@@ -3772,8 +3840,8 @@ function clock41(){
  if(key===clockState41)return
  clockState41=key
  face41.dataset.phase=l.time;face41.dataset.sky=weather(l.day)
- date41.textContent=q?q.n+'장':l.day+'/7'
- forecast41.textContent=({비:'☂',꽃바람:'❀',이슬:'♧',맑음:''})[weather(l.day)]||''
+ date41.textContent=q?'제'+q.n+'장':l.day+'/7 · '+hours[l.time]
+ forecast41.textContent=q?hours[l.time]:weather(l.day)
  dots41.hidden=!!q
  ;[...dots41.children].forEach((el,i)=>el.classList.toggle('faded',i>=3-w.spent))
  btn41($('hud'),place+' · '+title)
@@ -3799,6 +3867,7 @@ window.addEventListener('load',()=>{
   b.style.setProperty('--icon41','url('+art.toDataURL()+')')
   btn41(b,name)
  }
+ for(const bud of dots41.children)bud.append(icon41(11,20))
  clockState41='';clock41()
 })
 
@@ -4016,4 +4085,137 @@ openNotes=function(){
  sheet40('씨앗 주머니','물을 주면 이틀 동안 촉촉해요. 토끼풀 옆에서는 수확이 두 배예요.',
  varieties.map(([name,id,days],i)=>[name+' · '+days+'일','보유 '+count40(id),()=>selectKind(i)]))
 }
-</script><script src="explore42.js?v=420"></script><link rel="stylesheet" href="summer43.css?v=430"><img hidden id="wares43" src="wares43.png"><script src="summer43.js?v=430"></script><img hidden id="harvest44" src="harvest44.png"><script src="farm45.js?v=450"></script><script src="yard48.js?v=480"></script></template></html>
+</script><script src="explore42.js?v=420"></script><link rel="stylesheet" href="summer43.css?v=430"><img hidden id="wares43" src="wares43.png"><script src="summer43.js?v=430"></script><img hidden id="harvest44" src="harvest44.png"><script src="farm45.js?v=450"></script><script src="yard48.js?v=480"></script></template><style>/* Keep the landscape visible while Anne considers a reply. */
+body #thought[open]{
+ width:min(94vw,432px);max-width:none;box-sizing:border-box;
+ margin:auto auto max(14px,env(safe-area-inset-bottom));padding:15px 16px 16px;
+ background:linear-gradient(108deg,#fff9ebef,#fff9ebfa),var(--leafPaper) center/cover;
+ color:#583a2c;border:1px solid #d7b789;border-radius:23px 16px 22px 17px;
+ box-shadow:0 4px 18px #351f1938,inset 0 0 0 3px #fffdf4a8;
+}
+body #thought[open]::before,body #thought[open]::after{display:none}
+body #thought[open]::backdrop{
+ backdrop-filter:none;-webkit-backdrop-filter:none;background:linear-gradient(transparent 46%,#30271955);
+}
+body #thought[open] small{display:none}
+body #thought[open] #prompt{
+ font:600 18px/1.45 Book,serif;color:#603826;margin:0 0 12px;
+ letter-spacing:0;text-align:center;word-break:keep-all;text-wrap:balance
+}
+body #thought[open] #options{display:grid;gap:9px;grid-template-columns:1fr}
+body #thought[open] #options button{
+ display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:9px 14px;
+ border:1px solid #b2b58a;border-radius:18px 14px 17px 14px;min-height:48px;
+ font:600 16px/1.45 Book,serif;text-align:left;word-break:keep-all;
+ box-shadow:0 2px 0 #aa93684d;background:#edf0d8;color:#294f3f
+}
+body #thought[open] #options button::after{display:none}
+body #thought[open] #options button::before{content:'❀';color:#b85d43;font:20px Georgia,serif}
+body #thought[open] #options button:nth-child(2)::before{content:'❧';color:#62805b}
+body #thought[open] #options button:is(:active,:focus-visible){background:#d8e4bd;outline:2px solid #49664b}
+@media(min-width:510px),(max-height:500px){
+ body #thought[open]{width:min(94vw,590px);padding:10px 12px 12px;margin-bottom:max(8px,env(safe-area-inset-bottom))}
+ body #thought[open] #prompt{font-size:16px;margin-bottom:7px}
+ body #thought[open] #options{grid-template-columns:1fr 1fr}
+ body #thought[open] #options button{font-size:15px;padding:6px 11px;min-height:44px}
+}
+body.changing49 :is(#hud,#actions,#go,#talk,#logBtn,#cinema,#passingThought,#toast){
+ opacity:0!important;pointer-events:none!important
+}
+/* One painted horizon for the journey and the week. The four quarters of
+   sky49 are morning, noon, sunset and night, read in row order. */
+body {
+ --inkShadow49:0 1px 2px #291b10,0 0 4px #332412,0 0 9px #231e12;
+}
+body:has(#scene):before {
+ content:"";position:fixed;inset:0;pointer-events:none;
+ background:linear-gradient(to bottom,#1f241c8c,transparent min(116px,26vh)),
+ linear-gradient(to top,#211a116b,transparent min(88px,21vh))
+
+}
+html body #hud,html body.spring41 #hud,html body #actions,html body.spring41 #actions {
+ background:none!important;box-shadow:none!important;
+ border:0!important;color:#fffbe7;text-shadow:var(--inkShadow49);
+}
+html body #hud,html body.spring41 #hud {
+ border-radius:36px 16px 22px 35px!important;min-height:59px!important;height:auto!important;
+ padding:6px 13px 6px 65px!important;max-width:calc(100vw - 136px);
+ left:max(10px,env(safe-area-inset-left))!important;top:max(10px,env(safe-area-inset-top))!important
+}
+html body #hud::before,html body #hud::after,html body #hud .badge,
+html body:not(.spring41) #hud:not(.hint49) #goal,
+html body.spring41 #hud .dial41::before,html body.spring41 #hud .dial41::after {display:none!important}
+html body:not(.spring41) #hud #timeIcon,html body.spring41 #hud .dial41 {
+ display:block!important;position:absolute!important;left:4px!important;top:50%!important;
+ transform:translateY(-50%)!important;width:50px;height:50px;box-sizing:border-box;
+ background:#edd4a6 url(sky49.png) var(--sky49,0% 0%)/200% 200% no-repeat!important;
+ border:0;border-radius:50% 46% 53% 47%;box-shadow:none;filter:drop-shadow(0 1px 3px #201c1266);
+ image-rendering:auto;
+}
+#hud :is(#timeIcon,.dial41)[data-phase="1"]{--sky49:100% 0%}
+#hud :is(#timeIcon,.dial41)[data-phase="2"]{--sky49:0% 100%}
+#hud :is(#timeIcon,.dial41)[data-phase="3"]{--sky49:100% 100%}
+body:not(.spring41) #hud :is(#clockFace,div){position:static}
+body:not(.spring41) #hud #clockFace{font:600 13px/1.4 Book,serif;color:#994b2e}
+body:not(.spring41) #hud #place{font:700 16px/1.4 Book,serif;word-break:keep-all}
+body:not(.spring41) #hud #goal{font:600 12px/1.35 Book,serif;white-space:normal}
+html body.spring41 #hud{width:146px!important;max-width:none}
+html body.spring41 #hud .dial41 :is(.forecast41,.date41){
+ display:block;padding:0;left:58px;border:0;background:none;box-shadow:none;white-space:nowrap;
+ font:700 13px/1.4 Book,serif!important;text-align:left;letter-spacing:-.03em;
+}
+html body.spring41 #hud .dial41 .date41{top:4px;color:#fffce6!important}
+html body.spring41 #hud .dial41 .forecast41{top:25px;color:#ffebbd!important}
+html body.spring41 #hud .dots41{left:2px;top:37px;gap:0;transform:rotate(-5deg)}
+html body.spring41 #hud .bud41{width:16px;height:18px;background:none;filter:drop-shadow(0 1px 1px #74482b99)}
+html body.spring41 #hud .bud41 canvas{image-rendering:auto}
+html body.spring41 #hud .bud41.faded{opacity:.4;filter:grayscale(1)}
+html body #actions,html body.spring41 #actions{gap:0!important;padding:2px 4px!important;border-radius:18px 25px 16px 24px!important}
+html body.spring41 #actions button,html body.spring41 #wander,html body.spring41 #dream {
+ background:var(--icon41,none) center/36px 36px no-repeat!important;
+ border:0!important;box-shadow:none!important;width:44px!important;height:44px!important;
+}
+html body.spring41 #actions .prefs41,html body:not(.spring41) #actions #map{
+ font:700 15px Book,serif!important;color:#fffce6!important;background:none!important
+}
+html body.spring41 #wander,html body.spring41 #dream{
+ background:var(--icon41) center/38px 38px no-repeat!important;
+ box-shadow:none!important;border-radius:0!important
+}
+html body #hud :is(#place,#timeName,#goal,.dial41 .date41,.dial41 .forecast41),
+html body #actions button,html body #go:not(.paired),html body #wander:not([data-night]){
+ color:#fffae7!important;text-shadow:var(--inkShadow49)!important
+}
+html body #hud :is(#timeName,.dial41 .forecast41){color:#ffe3ad!important}
+html body #actions button,html body #go:not(.paired),html body #wander:not([data-night]){
+ background:none!important;border:0!important;box-shadow:none!important
+}
+html body #actions button:before{display:none!important}
+html body.spring41 #actions button:not(.prefs41),html body.spring41 #wander,html body.spring41 #dream{
+ filter:drop-shadow(0 0 1px #fff8c9) drop-shadow(0 0 2px #fff8cb) drop-shadow(0 1px 2px #39240b)
+}
+html body #go:not(.paired){font:700 17px Book,serif!important;min-height:46px;width:max-content;padding:6px 8px}
+html body #go.boarding{animation:none!important}
+html body #go:not(.paired):before{content:'❧';color:#ffe3a8;margin-right:7px}
+html body #go:not(.paired):active,html body #actions button:active{color:#ffda89!important}
+html body #play.sheet.folio41,html body #journal,html body #thought[open],html body #offer{
+ border:0!important;box-shadow:none!important;border-radius:2px!important;
+ clip-path:polygon(0.6% 1%,19% 0,37% .6%,52% 0,77% .5%,98.9% 0,100% 16%,99.4% 36%,100% 68%,99.2% 99%,80% 100%,64% 99.4%,35% 100%,16% 99.3%,1% 100%,0 71%,.5% 55%,0 22%)
+}
+html body #thought[open] #options button,html body.spring41 #play.sheet.folio41 #springOpts button small{
+ background:none!important;border:0!important;box-shadow:none!important
+}
+html body #thought[open] #options button{border-top:1px dashed #97683950!important;border-radius:0}
+html body.spring41 #play.sheet.folio41:not(.gallery41) #springOpts button{
+ border:0!important;border-bottom:1px dashed #a4784a66!important;background:none!important;border-radius:0!important
+}
+html body.spring41 #play.sheet.folio41 #springOpts button span{font:700 16px/1.4 Book,serif}
+html body.spring41 #play.sheet.folio41 #springOpts button small{font:500 13px/1.4 Book,serif}
+html body.spring41 #play.sheet.folio41 #springOpts button:active{background:#efd3a783!important}
+@media(max-width:355px){
+ html body.spring41 #hud{width:133px!important;left:4px!important}
+ html body.spring41 #hud .dial41 :is(.forecast41,.date41){left:55px;font-size:12px!important}
+ html body.spring41 #actions{right:4px!important}
+ html body:not(.spring41) #hud #place{font-size:14px}
+}
+</style></html>

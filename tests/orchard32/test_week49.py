@@ -33,6 +33,10 @@ for step in range(440):
  action=E("""()=>{
   if(s.returnTo||farmReady()||gateHere())throw Error('early unlock')
   if($('thought').open){$('options').children[CHOICE].click();return 'thought'}
+  if(riding()||arriving49()&&talk.hidden){
+   for(let i=0;i<1200&&talk.hidden&&!$('thought').open&&(riding()||arriving49());i++)move(.05)
+   return 'journey'
+  }
   if(memories.open){
    const words=['볼링브로크','토머스 가족','해먼드 가족','호프턴 고아원']
    words.forEach((t,i)=>{$('souvenirs').children[i].click();Array.from($('cards').children).find(b=>b.textContent===t).click()})

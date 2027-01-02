@@ -1,0 +1,37 @@
+/* Keep the landscape visible while Anne considers a reply. */
+body #thought[open]{
+ width:min(94vw,432px);max-width:none;box-sizing:border-box;
+ margin:auto auto max(14px,env(safe-area-inset-bottom));padding:15px 16px 16px;
+ background:linear-gradient(108deg,#fff9ebef,#fff9ebfa),var(--leafPaper) center/cover;
+ color:#583a2c;border:1px solid #d7b789;border-radius:23px 16px 22px 17px;
+ box-shadow:0 4px 18px #351f1938,inset 0 0 0 3px #fffdf4a8;
+}
+body #thought[open]::before,body #thought[open]::after{display:none}
+body #thought[open]::backdrop{
+ backdrop-filter:none;-webkit-backdrop-filter:none;background:linear-gradient(transparent 46%,#30271955);
+}
+body #thought[open] small{display:none}
+body #thought[open] #prompt{
+ font:600 18px/1.45 Book,serif;color:#603826;margin:0 0 12px;
+ letter-spacing:0;text-align:center;word-break:keep-all;text-wrap:balance
+}
+body #thought[open] #options{display:grid;gap:9px;grid-template-columns:1fr}
+body #thought[open] #options button{
+ display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:9px 14px;
+ border:1px solid #b2b58a;border-radius:18px 14px 17px 14px;min-height:48px;
+ font:600 16px/1.45 Book,serif;text-align:left;word-break:keep-all;
+ box-shadow:0 2px 0 #aa93684d;background:#edf0d8;color:#294f3f
+}
+body #thought[open] #options button::after{display:none}
+body #thought[open] #options button::before{content:'❀';color:#b85d43;font:20px Georgia,serif}
+body #thought[open] #options button:nth-child(2)::before{content:'❧';color:#62805b}
+body #thought[open] #options button:is(:active,:focus-visible){background:#d8e4bd;outline:2px solid #49664b}
+@media(min-width:510px),(max-height:500px){
+ body #thought[open]{width:min(94vw,590px);padding:10px 12px 12px;margin-bottom:max(8px,env(safe-area-inset-bottom))}
+ body #thought[open] #prompt{font-size:16px;margin-bottom:7px}
+ body #thought[open] #options{grid-template-columns:1fr 1fr}
+ body #thought[open] #options button{font-size:15px;padding:6px 11px;min-height:44px}
+}
+body.changing49 :is(#hud,#actions,#go,#talk,#logBtn,#cinema,#passingThought,#toast){
+ opacity:0!important;pointer-events:none!important
+}

@@ -50,13 +50,6 @@ function laneNavigate49(x,y){
  navigateTown(a,b,s.x-yardX,s.y-yardY,(u,v)=>clear(u+yardX,v+yardY))
  for(const p of path){p[0]+=yardX;p[1]+=yardY}
 }
-function laneSteer49(x,y,dir){
- if(dir>0&&dist(x,y,...events[4])<22)return [0,0]
- const [a,b,i]=lanePoint49(x-yardX,y-yardY)
- const j=dir>0?i:i-1
- const [u,v]=dist(a,b,...lane49[j])<12&&lane49[j+dir]?lane49[j+dir]:lane49[j]
- return [u+yardX-x,v+yardY-y]
-}
 function laneName49(){
  const x=s.x-yardX,y=s.y-yardY
  if(y>1000)return '반짝이는 호수'
