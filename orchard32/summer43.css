@@ -1,0 +1,56 @@
+body.spring41 #play.store43{
+ --wood:url(store43.png);
+ padding:0!important;border:0!important;border-radius:6px!important;
+ background:var(--wood) center/100% 100% no-repeat!important;
+ width:min(100vw,66.666dvh,480px)!important;height:auto!important;aspect-ratio:2/3;
+ max-width:100vw!important;max-height:100dvh!important;overflow:hidden;color:#512c1b;
+ margin:auto;box-shadow:0 10px 55px #18100988;container-type:inline-size
+}
+#play.store43::backdrop{background:#1b271ccb;backdrop-filter:blur(5px)}
+body #play.store43::before,body #play.store43 button::after{display:none!important}
+body.spring41 #play.store43 button{
+ appearance:none;position:absolute;display:flex;align-items:center;justify-content:center;
+ margin:0;padding:0;min-width:0;min-height:0;border:0;box-shadow:none;
+ font:700 clamp(14px,4.2cqw,20px)/1.12 Menu;color:#fff5d9;background:none;cursor:pointer
+}
+body #play.store43 [hidden]{display:none!important}
+body #play.store43 button:focus-visible{outline:3px dashed #fbc56e;outline-offset:-3px}
+#play.store43 .coin43,body.spring41 #play.store43 .close43,body.spring41 #play.store43 .turn43{
+ position:absolute;top:2%;right:3%;background:#432211ed;color:#ffecb2;border:1px solid #f2c28b;
+ height:44px;min-width:44px;border-radius:50%;font:700 26px Menu;box-shadow:0 3px 3px #561e124a}
+#play.store43 .coin43{left:3%;right:auto;padding:0 14px;display:flex;align-items:center;gap:7px;border-radius:6px;font-size:17px}
+#play.store43 .coin43:before{content:'';width:15px;height:15px;border-radius:50%;border:2px solid #ffe38b;background:#dea238;box-shadow:inset 1px 1px 2px #91540f}
+body.spring41 #play.store43 .turn43{top:18%;border-radius:12px;font-size:16px;padding:0 10px}
+body.spring41 #play.store43 .swap43{top:21%;left:6%;height:11%;gap:4px;color:#6d2d1c;font-weight:800;
+ background:#fff0c8;padding:1px 10px 1px 4px;clip-path:polygon(0 8%,99% 0,100% 93%,2% 100%);transform:rotate(-3deg)}
+#play.store43 .shelf43{position:absolute;inset:32% 4% 30%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr)}
+body.spring41 #play.store43 .goods43{position:relative;height:100%;width:100%;border-radius:0;align-items:flex-end}
+#play.store43 .goods43 canvas{height:81%!important;width:auto!important;max-width:90%;object-fit:contain;margin-bottom:7%;filter:drop-shadow(0 4px 3px #451900a8);transition:transform .18s}
+#play.store43 .goods43[aria-pressed=true] canvas{transform:translateY(-9%) scale(1.06);filter:drop-shadow(0 0 7px #ffe89f)}
+#play.store43 .tag43,#play.store43 .qty43{position:absolute;bottom:-12%;background:#fff2c7;color:#502b1e;
+ font:700 clamp(14px,4cqw,18px) Book;transform:rotate(-4deg);padding:1px 11px;box-shadow:0 2px 2px #39140988;border-radius:2px}
+#play.store43 .goods43:nth-child(even) .tag43{transform:rotate(3deg)}
+#play.store43 [aria-pressed=true] .tag43{background:#275849;color:#fff4be}
+#play.store43 .qty43{bottom:auto;top:12%;right:0;background:#55382a;color:white;padding:1px 5px}
+#play.store43 .receipt43{position:absolute;inset:80% 5% 1%;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:6px;text-align:left}
+#play.store43 .name43{font:700 clamp(16px,5.2cqw,23px) Book}
+#play.store43 .desc43{font:600 clamp(13px,3.6cqw,17px)/1.35 Menu;word-break:keep-all;max-width:67%}
+body.spring41 #play.store43 .pay43{right:0;top:50%;transform:translateY(-50%) rotate(-2deg);color:#fff6d8;background:#255344;border-radius:44% 50% 43% 49%;width:30%;height:55%;min-height:43px;border:3px double #f4d2a3}
+body.spring41 #play.store43 .pay43:disabled{background:#815541}
+@media(min-aspect-ratio: 6/5) and (max-height:680px){
+ body.spring41 #play.store43{width:min(100vw,185dvh)!important;height:100dvh!important;aspect-ratio:auto;background-size:100% 150%!important;background-position:center bottom!important}
+ #play.store43 .shelf43{inset:0 21% 45% 3%}
+ body.spring41 #play.store43 .swap43{top:22%;left:auto;right:1%;height:24%;width:19%;flex-direction:column;font-size:14px;padding:2px}
+ body.spring41 #play.store43 .turn43{top:48%;right:3%}
+ #play.store43 .coin43{right:10%;top:3%;left:auto;padding:0 6px;font-size:14px}
+ #play.store43 .coin43:before{display:none}
+ #play.store43 .receipt43{inset:70% 7% 0}
+ #play.store43 .name43{font-size:20px}
+ #play.store43 .desc43{font-size:15px}
+}
+
+@media(min-aspect-ratio:6/5) and (max-height:680px){
+ #play.store43 .coin43{right:calc(3% + 48px);font-size:13px;padding:0 4px}
+ body.spring41 #play.store43 .swap43{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){#play.store43 .goods43 canvas{transition:none}}
