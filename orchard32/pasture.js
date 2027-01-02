@@ -31,11 +31,11 @@ function tickPasture(dt,step){
   a.age+=dt;a.heart=Math.max(0,a.heart-dt);a.turn=Math.max(0,a.turn-dt)
   // A selected animal waits while Anne walks to the tapped position.
   if(pending===a.spot){a.speed=0;continue}
-  const visible=homeDistance<range&&s.y>(horse?253:222)&&s.x>(horse?190:326)
+  const visible=!a.keepHome&&homeDistance<range&&s.y>(horse?253:222)&&s.x>(horse?190:326)
   a.wait=visible&&still?a.wait+dt:0
   if(a.wait>1.12-trust*.12){a.coming=true;a.linger=1.1+trust*.26}
   if(!still||!visible)a.linger=Math.max(0,a.linger-dt)
-  if(a.linger<=0||homeDistance>range+22)a.coming=false
+  if(a.keepHome||a.linger<=0||homeDistance>range+22)a.coming=false
   if(homeDistance>range+15||gap>92)a.ready=true
   let side=s.x>=a.x?1:-1
   // Leave space for Anne's silhouette even when she is up against the yard edge.
