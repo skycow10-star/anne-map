@@ -10,6 +10,25 @@ body.spring41 #tools #sleep22{min-width:42px;padding:5px}
  body.spring41 #tools canvas{width:25px;height:23px}
  body.spring41 #tools #refill canvas{display:none}
 }
+#carriageTalk49{
+ position:fixed;z-index:5;pointer-events:none;box-sizing:border-box;
+ width:max-content;max-width:min(304px,calc(100vw - 18px));padding:10px 16px;
+ font:16px/1.48 Book,serif;word-break:keep-all;overflow-wrap:anywhere;
+ color:#4d3024;--paper:#fff5dd;background:var(--paper);
+ border:1px solid #b08157;border-radius:21px 24px 18px 22px;
+ box-shadow:0 3px 7px #4c270f38,inset 0 0 0 3px #fffdf280;
+}
+#carriageTalk49 strong{color:#a0462c;margin-right:.55em;font-size:.86em}
+#carriageTalk49[data-speaker="매슈"] strong{color:#346658}
+#carriageTalk49[data-speaker="이야기"]{--paper:#fbecd1;font-size:15px}
+#carriageTalk49[data-speaker="이야기"] strong{display:none}
+#carriageTalk49:not([data-speaker="이야기"])::after{
+ content:"";position:absolute;left:var(--tail);bottom:-7px;width:12px;height:12px;
+ background:var(--paper);border:solid #b08157;border-width:0 1px 1px 0;
+ transform:translateX(-50%) rotate(45deg);
+}
+#carriageTalk49.below::after{top:-7px;rotate:180deg}
+@media(max-height:450px){#carriageTalk49{font-size:14px;max-width:min(390px,66vw);padding:6px 13px}}
 </style><title>앤 • 나무 아래 일주일 4.9</title>
 <style>
 @font-face{font-family:Book;src:url(story.woff2)}
@@ -780,7 +799,217 @@ function washed(clean){
  speak([['마릴라',clean?'접시에 햇살이 다 비치네. 참 야무지게 닦았구나, 앤.':'다 씻은 접시는 이쪽에 두렴.'],['앤','아주머니, 저 창가에 있는 꽃 말이에요……']])
 }
 $('pass').onclick=()=>washed(false)
-</script><script src="bloom.js?v=340"></script><script src="coast.js"></script><script src="story.js"></script><script>'use strict'
+</script><script src="bloom.js?v=340"></script><script src="coast.js"></script><script>'use strict'
+// The opening is separate from the station save coordinates.
+const opening=()=>Number.isInteger(s.intro)&&s.intro>=0
+const titles=['린드 부인의 놀라움','매슈의 마차','마릴라의 놀라움','초록지붕집의 아침','앤의 이야기','마릴라의 결심','앤의 기도','앤의 교육이 시작되다','린드 부인이 기겁하다','앤의 사과']
+function chapter(){
+ const context=s.returnTo||s
+ return context.intro>=0?1:context.coast?context.coast.index<5?5:6:s.visitDone?(s.newHome<3?7:s.settled?laneChapter():8):s.home>=5?4:s.home?3:2
+}
+const prelude=[
+ [['이야기','6월의 어느 오후, 린드 부인은 창가에서 뜨개질을 하다가 바늘을 멈췄어요.'],
+ ['린드 부인','저건 매슈잖아? 오늘은 순무를 심는다고 했는데. 흰 깃에 외출복까지 차려입고 밤색 암말을 몰다니!'],
+ ['린드 부인','마릴라가 아파서 의사를 부르러 가는 걸까? 저녁을 먹고 초록지붕집에 들러 봐야겠어.']],
+ [['마릴라','어서 와요, 레이철. 앉으시겠어요?'],
+ ['린드 부인의 마음','멀쩡하잖아! 그런데 저 식탁 좀 봐. 매슈와 마릴라, 둘이 사는 집에……']],
+ [['린드 부인의 마음','접시가 셋이야! 평소 쓰는 접시에 꽃사과 조림과 케이크 한 가지라니, 귀한 손님은 아닌 모양인데.'],
+ ['린드 부인','매슈가 나가는 걸 보고 혹시 어디 아픈가 했지요.'],
+ ['마릴라','브라이트 리버 역에 갔어요. 오늘 다섯 시 반 기차로 고아원에서 남자아이가 오거든요.'],
+ ['이야기','린드 부인은 꼬박 다섯 초 동안 한마디도 못 했어요.'],
+ ['린드 부인','두 사람이 아이를 키우겠다고요?'],
+ ['마릴라','겨우내 의논했어요. 오라버니도 예순이고 심장이 안 좋으니 일손이 필요해요. 집을 마련해 주고 학교에도 보낼 거예요.'],
+ ['마릴라','스펜서 부인에게 열 살이나 열한 살쯤 된 아이를 부탁했어요. 오늘 전보가 왔지요.'],
+ ['린드 부인','어떤 아인지도 모르는데 걱정이네요. 마릴라, 나중에 후회하지 않아야 할 텐데요.'],
+ ['린드 부인의 마음','그나저나 이런 외딴집에 오게 될 그 아이도 딱하구나.']],
+ [['이야기','그 무렵, 기차가 이미 떠난 브라이트 리버 역. 매슈는 승강장 끝에 놓인 지붕널 더미를 흘끗 보았어요.'],
+ ['매슈','저…… 혹시 남자아이 하나가 내리지 않았나요?'],
+ ['역장','여자아이 하나가 커스버트 씨를 기다리고 있어요. 대합실보다 바깥에 상상할 게 더 많다더군요.'],
+ ['매슈의 마음','여자아이라니. 저 아이한테 어떻게 말해야 좋담……']]
+]
+function introUI(){
+ label('place',s.intro?'초록지붕집 부엌':'린드 부인의 창가')
+ label('goal','제1장 · '+titles[0])
+ label('go',['지나가는 마차 살피기','마릴라에게 인사하기',s.guide?'식탁 살펴보기':'조금 더 살펴보기'][s.intro]+'　›')
+ go.hidden=!talk.hidden;$('help').hidden=true;focus=null
+}
+function introAct(){
+ speak(prelude[s.intro],()=>{
+  s.intro++
+  if(s.intro===3){
+   s.observed=true;s.intro=-1;followX=followY=null;s.stationIntro=true
+   startStation()
+  }
+ })
+}
+function introDraw(windowShot=false){
+ c=view;c.save()
+ const area=vh*(vh>vw?.84:.73)
+ const cy=vh*(vh>vw?.48:.43)
+ if(windowShot||!s.intro){
+  const travel=windowShot&&film?.replay?film.time:elapsed
+  windowRoad49(travel,cy)
+  for(const a of [0,vw-13])panel(a,-4,13,vh+8,oak)
+  panel(0,vh-23,vw,24,oak);panel(0,vh-25,vw,6,'#d09558')
+  for(let i=0;i<9;i++)oval(14+i*4,vh-22-i*4,6,4,i%2?pine:'#789342')
+  pottery(26,vh-25,'#c27248')
+ }else{
+  box(0,0,vw,vh,'#243d36')
+  const scale=Math.min(vw/243,Math.max(1,area/150),2.1)
+  c.translate(vw/2,cy);c.scale(scale,scale);c.translate(-204,-128)
+  stamp(roomPics[2],0,0)
+  if(vh>420){
+   c.save();c.textAlign='center';c.fillStyle='#ffe7a5';c.font='12px Book'
+   c.fillText('제1장　린드 부인의 놀라움',204,-27)
+   box(163,-16,82,1,'#ddba78')
+   c.restore()
+  }
+  wrap(130,157,()=>marilla(false))
+  for(const px of [218,234,250]){
+   oval(px,151,7,2.6,'#885840');oval(px,150,7,2.6,'#fff8de')
+   oval(px,150,6,2,'#92abac');oval(px,150,5,1.6,'#fff5da')
+  }
+  if(s.guide&&s.intro===2&&talk.hidden)marker(232,131,true)
+  if(!talk.hidden&&$('who').textContent.endsWith('마릴라'))bubble(130,76)
+ }
+ c.restore()
+}
+const thoughts={
+ prayer:{title:'눈을 감으면 무엇이 먼저 떠오르나요?',options:[
+ ['꽃이 터널을 이루던 길','하얀 꽃가지들이 머리 위로 맞닿던 길이요. 그 아래선 저절로 조용해졌어요.'],
+ ['저녁 햇살이 흩어지던 호수','호수에 반짝이던 빛이요. 그걸 처음 봤을 땐 가슴이 벅차서 숨도 못 쉬겠더라고요.']]},
+ flowers:{title:'꽃길에서 무엇이 먼저 눈에 들어왔나요?',options:[
+ ['맞닿은 꽃가지','두 줄로 선 사과나무들이 꼭 손을 잡은 것 같아요. 그 아래를 마차로 지나고 있다니!'],
+ ['내리는 꽃잎','아저씨, 어깨 위에 꽃잎이 내려앉았어요. 눈이 온 것 같은데 하나도 춥지 않아요!']]},
+ lake:{title:'앤의 눈으로 물가를 바라보세요',options:[
+ ['물 위의 빛','햇빛이 물 위에서 잘게 부서져요. 보석을 한 움큼 뿌려 놓은 것 같아요.'],
+ ['건너편의 집','저 창문에서도 이 물결이 보이겠죠? 다이애나도 지금 여길 보고 있을까요?']]},
+ name:{title:'앤은 왜 이름을 바꾸고 싶을까요?',options:[
+ ['다른 사람을 상상하고 싶어서','코딜리아라면 이런 때도 우아하게 고개를 들 수 있을 것 같아요.'],
+ ['내 이름이 조금 더 특별했으면 해서','앤은 너무 짧고 평범하잖아요. 저한테도 근사한 이름이 하나쯤 있으면 좋겠어요.']]}
+}
+function chooseThought(id){
+ const item=thoughts[id],modal=$('thought')
+ label('prompt',item.title);$('options').replaceChildren()
+ item.options.forEach(([title,line],i)=>{
+  const button=document.createElement('button')
+  button.textContent=title
+  button.onclick=()=>{
+   s.thoughts[id]=i;modal.close()
+   if(id==='name'&&dialogue[0]?.[0]==='마릴라'){
+    dialogue[0]=['마릴라',i?'짧다고 평범한 건 아니란다. 앤은 참 좋은 이름이야.':'고개를 좀 들어 보렴. 앤이라는 이름도 고개를 들고 말할 만큼 좋은 이름이다.']
+    fitTalk([['앤',line],...dialogue])
+   }
+   dialogue.unshift(['앤',line]);more()
+  }
+  $('options').append(button)
+ })
+ modal.showModal()
+ $('prompt').focus({preventScroll:true})
+}
+$('thought').oncancel=()=>more()
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+let lineStart=0,vision=null
+function showLine(a,b){
+ lineStart=elapsed
+ label('who',a);label('words',b)
+ talk.dataset.voice=a.includes('마릴라')?'green':a.includes('매슈')?'blue':a.includes('앤')?'red':'brown'
+ talk.classList.toggle('inner',a.includes('마음')||a==='이야기'||a.includes('상상'))
+ noteLine(a,b)
+ if(!film&&!s.returnTo&&!opening()&&!s.coast&&!s.room&&!riding()&&a==='매슈')s.face=s.x<(s.stage===1?companion.x:s.stage?1940:399)?1:3
+ if(b.includes('‘기쁨의 하얀 길’')||b.includes('‘반짝이는 호수’')||b.includes('눈의 여왕이에요')){
+  vision={start:elapsed,water:b.includes('호수')}
+ }
+}
+function imagination(){
+ if(!vision||reduced.matches)return
+ const t=elapsed-vision.start
+ if(t>4){vision=null;return}
+ const ctx=view
+ ctx.save();ctx.globalAlpha=Math.min(1,t*3,(4-t)*.65)
+ const g=ctx.createLinearGradient(0,0,0,vh)
+ g.addColorStop(0,vision.water?'#bffbff77':'#fff6b688');g.addColorStop(1,'#ffcb7900')
+ ctx.fillStyle=g;ctx.fillRect(0,0,vw,vh)
+ for(let i=0;i<65;i++){
+  const x=(i*97+18*Math.sin(t+i))%vw,y=(i*43+(vision.water?-12:45)*t+vh)%vh
+  ctx.fillStyle=i%3||vision.water?'#fffbd9':'#ffa5a0'
+  const d=2+Math.sin(t*4+i)*1.7
+  ctx.fillRect(x-d,y,2*d,1.5);ctx.fillRect(x,y-d,1.5,2*d)
+ }
+ ctx.restore()
+}
+function reaction(){
+ if(talk.hidden||reduced.matches)return 0
+ const t=elapsed-lineStart
+ if(t>=.42)return 0
+ const line=$('words').textContent
+ const lift=/기뻐요|아름다울|정말 그렇게|어머나/.test(line)?3:/원하지|절망|가장 나쁜/.test(line)?-2:0
+ return Math.sin(t*Math.PI/.42)*lift
+}
+function bubble(x,y){
+ const age=elapsed-lineStart
+ const b=$('words').textContent
+ const mark=/[!?]/.exec(b)?.[0]
+ y-=reduced.matches?0:Math.sin(Math.min(age*8,Math.PI))*3
+ oval(x,y,10,6,dark);oval(x,y,9,5,milk)
+ if(mark&&age<1.4){
+  c.save();c.fillStyle=mahogany;c.textAlign='center';c.font='bold 11px serif';c.fillText(mark,x,y+4);c.restore()
+ }else for(let j=-1;j<=1;j++)box(x+j*4-1,y-1+(!reduced.matches&&Math.round(age*5)%3===j+1?-1:0),2,2,oak)
+}
+
+function switchPage(id){
+ for(const b of journal.querySelectorAll('[data-page]')){
+  const active=b.dataset.page===id
+  $(b.dataset.page).hidden=!active
+  b.setAttribute('aria-pressed',active)
+ }
+}
+for(const b of journal.querySelectorAll('[data-page]'))b.onclick=()=>switchPage(b.dataset.page)
+function preferences(){
+ document.body.classList.toggle('large',!!s.large)
+ fitWidth=0
+ for(const [id,name,active] of [['thoughtSwitch','앤의 혼잣말',!s.wishes?.quiet],['guide','길 안내',s.guide],['size','큰 글씨',s.large],['effects','효과음',s.effects]]){
+  label(id,name)
+  $(id).setAttribute('aria-pressed',String(!!active))
+  $(id).dataset.state=active?'켜짐':'꺼짐'
+ }
+}
+let audioContext
+function chime(hz=680){
+ if(!s.effects||!window.AudioContext)return
+ try{
+  audioContext??=new AudioContext()
+  const a=audioContext,t=a.currentTime,o=a.createOscillator(),g=a.createGain()
+  o.frequency.value=hz;g.gain.setValueAtTime(.045,t)
+  g.gain.exponentialRampToValueAtTime(.0001,t+.24)
+  o.connect(g).connect(a.destination);o.start(t);o.stop(t+.25)
+ }catch{}
+}
+$('size').onclick=()=>{s.large=!s.large;preferences();save()}
+$('effects').onclick=()=>{s.effects=!s.effects;preferences();chime();save()}
+
+function startStation(){
+ speak(prelude[3],()=>{delete s.stationIntro;toast('제2장　·　매슈의 마차')})
+}
+
+// Keep only lines already displayed in this session. Nothing from future scenes.
+const recentLines=[]
+function noteLine(name,text){
+ recentLines.push([name,text])
+ if(recentLines.length>80)recentLines.shift()
+}
+$('logBtn').onclick=()=>{
+ const list=$('logRows');list.replaceChildren()
+ for(const [name,text] of recentLines){
+  const p=document.createElement('p'),b=document.createElement('b')
+  b.textContent=name;p.append(b,text);list.append(p)
+ }
+ $('logBook').showModal()
+ list.scrollTop=list.scrollHeight
+}
+$('logClose').onclick=()=>$('logBook').close()
+$('logBook').onclose=()=>{last=0;document.activeElement.blur()}
+</script><script>'use strict'
 const gate=[2064,665,'농장 산책'],farmW=960,farmH=740
 const gateHere=()=>farmReady()&&!s.room&&!s.coast&&!s.returnTo&&s.stage>=5
 const stops=[
@@ -1639,7 +1868,7 @@ function cook([id,name,usual,story,reply]){
  if(!get('supper').naturalWidth)get('supper').addEventListener('load',()=>{if(live())paint()},{once:true})
  cv.focus({preventScroll:true})
 }
-</script><link rel="stylesheet" href="bee.css"><img hidden id="pollenArt" src="pollen.png"><script src="bee.js?v=340"></script><link rel="stylesheet" href="pets.css?v=300"><img hidden id="stableArt" src="stable.png"><img hidden id="plumeArt" src="plume.png"><img hidden id="flockArt" src="flock.png"><script src="pets.js?v=300"></script><link rel="stylesheet" href="letter.css"><script src="memories.js?v=300"></script><script src="pasture.js?v=480"></script><img hidden id="gardenGifts" class="atlas" src="garden-gifts.png"><script src="gifts.js"></script><img hidden id="laneRoad" src="laneRoad.png"><img hidden id="mrsLynde" src="mrsLynde.png"><img hidden id="village" src="village.png"><img hidden id="classmates" src="classmates.png"><script src="chapters.js?v=350"></script><link rel="stylesheet" href="lane.css"><script src="stage.js"></script><script src="lane.js?v=350"></script><img hidden id="marketSprites" src="market.png"><img hidden id="villageWalk" src="villagers.png"><img hidden id="townHomes" src="townHomes.png"><img hidden id="townThings" src="townThings.png"><link rel="stylesheet" href="town.css"><script src="valley.js"></script><script src="town.js?v=350"></script><script src="field.js"></script><aside id="passingThought" role="status" hidden><b></b><span></span></aside>
+</script><link rel="stylesheet" href="bee.css"><img hidden id="pollenArt" src="pollen.png"><script src="bee.js?v=340"></script><link rel="stylesheet" href="pets.css?v=300"><img hidden id="stableArt" src="stable.png"><img hidden id="plumeArt" src="plume.png"><img hidden id="flockArt" src="flock.png"><script src="pets.js?v=300"></script><link rel="stylesheet" href="letter.css"><script src="memories.js?v=300"></script><script src="pasture.js?v=480"></script><img hidden id="gardenGifts" class="atlas" src="garden-gifts.png"><script src="gifts.js"></script><img hidden id="laneRoad" src="laneRoad.png"><img hidden id="mrsLynde" src="mrsLynde.png"><img hidden id="village" src="village.png"><img hidden id="classmates" src="classmates.png"><script src="chapters.js?v=350"></script><link rel="stylesheet" href="lane.css"><script src="stage.js"></script><script src="lane.js?v=350"></script><img hidden id="marketSprites" src="market.png"><img hidden id="villageWalk" src="villagers.png"><img hidden id="townHomes" src="townHomes.png"><img hidden id="townThings" src="townThings.png"><link rel="stylesheet" href="town.css"><script src="valley.js?v=491"></script><script src="town.js?v=350"></script><script src="field.js"></script><aside id="passingThought" role="status" hidden><b></b><span></span></aside>
 <style>
 #passingThought{position:fixed;z-index:3;pointer-events:none;left:50%;transform:translateX(-50%);bottom:calc(var(--base) + 66px);width:max-content;max-width:min(410px,88vw);box-sizing:border-box;padding:10px 17px;background:#fffaeaf5;border-radius:19px 19px 19px 5px;box-shadow:0 3px 12px #371b1738;color:#493024;font:16px/1.5 Book;word-break:keep-all}
 #passingThought b{font:600 14px Menu;color:#336151;margin-right:10px}
@@ -1740,7 +1969,7 @@ if(s.returnTo&&!farmReady()){
 if(s.visitDone&&!s.settled&&!s.newHome)beginHome()
 const stationTime=()=>!opening()&&!s.coast&&!s.room&&!s.returnTo&&s.stage<=1
 const discoveryStage=[0,0,2,3,5] // station, shingles, avenue, pond, house
-const canDiscover=i=>i>=0&&!opening()&&!s.coast&&!s.room&&!s.returnTo&&s.stage>=discoveryStage[i]
+const canDiscover=i=>i>=0&&(s.stage<4||i>=2)&&!opening()&&!s.coast&&!s.room&&!s.returnTo&&s.stage>=discoveryStage[i]
 // Chapter 5 used to end in the yard. Continue completed saves at White Sands.
 if(!s.returnTo&&s.shoreDone&&!s.visitDone&&!s.coast&&s.stage===6&&s.home===11){
  s.room=0;s.coast={index:5,pos:5}
@@ -1750,6 +1979,123 @@ function save(){
  if(leaving49)return
  if(s.stage===1)s.follower=companion
  try{localStorage.setItem(key,JSON.stringify(s));stored=true}catch{stored=false}}
+// Keep the existing station and house interaction coordinates. Both views
+// look into the same valley, changing origin on the wooden bridge.
+const yardX=1973-hamlet.home[0],yardY=586-hamlet.home[1]
+const lane49=[hamlet.newbridge,hamlet.lakeBridge,...pondBend,...valleyRoads[0].slice(10,17)]
+function moveFinds49(){
+ for(const i of [2,3]){
+  finds[i][0]+=yardX-west;finds[i][1]+=yardY+south
+ }
+}
+function bridge49(){
+ moveFinds49()
+ const dx=yardX-west,dy=yardY+south
+ s.x+=dx;s.y+=dy;s.valley49=true
+ if(followX!=null){
+  frameX+=dx;followX+=dx;camX+=dx
+  frameY+=dy;followY+=dy;camY+=dy
+ }
+ stop()
+}
+if(!s.week&&s.stage===4&&!s.valley49){
+ // Old saves beyond the pond have no corresponding location on the north road.
+ if(s.x>1590){s.x=1576;s.y=406}
+ if(s.parked){
+  if(s.parked[0]>1590){s.parked[0]=1576;s.parked[1]=406}
+  s.parked[0]+=yardX-west;s.parked[1]+=yardY+south
+ }
+ s.x+=yardX-west;s.y+=yardY+south;s.valley49=true
+}
+function lanePoint49(x,y){
+ let best=Infinity,point
+ for(let i=1;i<lane49.length;i++){
+  const [a,b]=lane49[i-1],[u,v]=lane49[i],dx=u-a,dy=v-b
+  const t=cap(((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy),0,1)
+  const px=a+dx*t,py=b+dy*t,d=(px-x)**2+(py-y)**2
+  if(d<best){best=d;point=[px,py,i,t,dx,dy]}
+ }
+ return point
+}
+function laneClear49(x,y,ride){
+ const a=x-yardX,b=y-yardY
+ if(!townClear(a,b))return false
+ if(!ride&&dist(a,b,...hamlet.home)<116)return true
+ if(a<550||b>1195||a>1810||b<425)return false
+ const [px,py]=lanePoint49(a,b)
+ return (a-px)**2+(b-py)**2<(ride?24:82)**2
+}
+function laneNavigate49(x,y){
+ let a=x-yardX,b=y-yardY
+ if(riding())[a,b]=lanePoint49(a,b)
+ navigateTown(a,b,s.x-yardX,s.y-yardY,(u,v)=>clear(u+yardX,v+yardY))
+ for(const p of path){p[0]+=yardX;p[1]+=yardY}
+}
+function laneSteer49(x,y,dir){
+ if(dir>0&&dist(x,y,...events[4])<22)return [0,0]
+ const [a,b,i]=lanePoint49(x-yardX,y-yardY)
+ const j=dir>0?i:i-1
+ const [u,v]=dist(a,b,...lane49[j])<12&&lane49[j+dir]?lane49[j+dir]:lane49[j]
+ return [u+yardX-x,v+yardY-y]
+}
+function laneName49(){
+ const x=s.x-yardX,y=s.y-yardY
+ if(y>1000)return '반짝이는 호수'
+ if(y>824)return '호숫가 오르막'
+ if(x<1260)return '린드 부인 댁'
+ if(x<1460)return '개울 다리'
+ return x<1595?'전나무 언덕':'초록지붕집'
+}
+function roadView49(){
+ villageGround()
+ const x=s.stage<4?west:yardX,y=s.stage<4?-south:yardY
+ const left=x-west
+ trackCamera('road',left+edgePan(s.x-left-vw*.46,mapWidth-vw,vw),y+edgePan(s.y-y-safeFoot(vh*(vh>vw?.57:.56)),mapHeight-vh,vh))
+ c=view;c.save();c.translate(-camX,-camY);stamp(valleyLand,left,y)
+ return valleyLayers.filter(o=>o.x+x>camX-185&&o.x+x<camX+vw+185&&o.y+y>=camY-10&&o.y+y<camY+vh+270)
+  .map(o=>({...o,x:o.x+x,y:o.y+y}))
+}
+function windowRoad49(travel,cy){
+ villageGround()
+ const left=1110-vw/2,top=766-cy
+ c.save();c.translate(-left,-top)
+ stamp(valleyLand,-west,0)
+ const x=1110+vw*(.21-.24*Math.sin(Math.min(travel*.5,1.57)))
+ const y=766+Math.max(0,x-1110)*11/150
+ const layers=valleyLayers.filter(o=>o.x>left-160&&o.x<left+vw+160&&o.y>top&&o.y<top+vh+230)
+ layers.push({x,y,cart:true});layers.sort((a,b)=>a.y-b.y)
+ for(const o of layers){
+  if(o.cart)carriage(x,y,3,travel<3.14?travel*5:0,'alone')
+  else scenery(o,[[x,y,130]])
+ }
+ c.restore()
+}
+function routeChart49(ctx,dot){
+ villageGround()
+ const scaleX=620/2400,scaleY=253/1120
+ const X=x=>(x+520)*scaleX,Y=y=>(y-300)*scaleY
+ ctx.save();ctx.translate(X(0),Y(0));ctx.scale(scaleX,scaleY)
+ ctx.drawImage(valleyLand,-west,0)
+ for(const o of valleyLayers)ctx.drawImage(o.img,o.x-o.ax,o.y-o.ay)
+ ctx.restore()
+ const points=[...road.slice(1,8).map(([x,y])=>[x-west,y+south]),...lane49,hamlet.home]
+ ctx.beginPath()
+ for(const [x,y] of points)ctx.lineTo(X(x),Y(y))
+ ctx.strokeStyle='#874728';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.stroke();ctx.setLineDash([])
+ const stops=[['station','역'],['hotel','호텔'],['avenue','꽃길'],['newbridge','뉴브리지'],['lakeBridge','호수'],['rachel','린드네'],['home','집']]
+ for(const [id,name] of stops){
+  const [x,y]=hamlet[id],u=X(x),v=Y(y),w=ctx.measureText(name).width+14
+  const top=Math.max(5,v+(id==='newbridge'?13:-38))
+  ctx.fillStyle='#203932';ctx.fillRect(u-w/2,top,w,24);ctx.fillStyle='#fff7cd';ctx.fillText(name,u,top+18)
+ }
+ if(s.stage<6){
+  const [a,b]=events[s.stage],u=X(a-(s.stage<4?west:yardX)),v=Y(b+(s.stage<4?south:-yardY))
+  dot(u,v,'#45372b',8);dot(u,v,'#ffd14c',5)
+ }
+ const [x,y]=s.room?hamlet.home:inTown()?[s.x,s.y]:s.stage<4?[s.x-west,s.y+south]:[s.x-yardX,s.y-yardY]
+ dot(X(x),Y(y),'white',8);dot(X(x),Y(y),'#c14a28',5)
+}
+
 const events=[
  [399,649,'매슈에게 인사하기',[['앤','초록지붕집의 매슈 커스버트 아저씨시죠? 안 오시면 저 산벚나무 위에서 밤을 보내려고 했어요.'],['매슈','글쎄다…… 늦어서 미안하구나. 말은 호텔 마당에 있어. 가방을 이리 주렴.'],['앤','손잡이가 쑥 빠지니까 제가 들게요. 아저씨가 오셔서 정말 기뻐요!']]],
  [671,624,'마차에 오르기',[['매슈','자, 올라타렴. 집에 가려면 아직 한참을 달려야 해.'],['앤','처음 가는 길이라니! 길모퉁이를 돌 때마다 무슨 일이 기다릴지 상상해 볼 수 있잖아요.']]],
@@ -1771,6 +2117,103 @@ const finds=[
  [1607,382,'물가의 불빛','저녁별','물 속에도 하늘이 하나 더 있어. 저 별은 위에 뜬 걸까, 아래에 뜬 걸까?'],
  [2058,602,'창가의 꽃','나의 창문','저 창문 중 하나가 내 방 창문일까? 내일 아침엔 어떤 풍경이 나를 깨워 줄까?']
 ]
+// Road dialogue has its own clock. It never owns the canvas, keys or path.
+const chatter49=document.createElement('div')
+chatter49.id='carriageTalk49'
+chatter49.hidden=true
+chatter49.setAttribute('role','status')
+const rider49=document.createElement('strong'),words49=document.createElement('span')
+chatter49.append(rider49,words49)
+document.body.append(chatter49)
+
+function roadLines49(stage){
+ const lines=withMemories(events[stage][3])
+ // Keep naming the road, naming the lake and recognising the house interactive.
+ const split=stage===4?lines.length-events[4][3].length:lines.findIndex(row=>row[0]==='?')
+ const moving=lines.slice(0,split),arrival=lines.slice(split)
+ if(stage===2){
+  moving.splice(0,1,['앤','아저씨, 제가 말을 너무 많이 하나요?'])
+  moving.splice(2,1,['앤','그런 말씀은 처음이에요! 제 머리는 무슨 색 같으세요?'])
+  moving.splice(4,1,['앤','주근깨는 없다고 상상할 수 있는데, 빨간 머리는 아무리 해도 안 돼요.'])
+ }
+ if(stage===4){
+  if(!moving.length)moving.push(['앤','아저씨, 호수가 아직도 보여요!'])
+  moving.push(
+   ['앤','다리가 무너질까 봐 눈을 감았다가 얼른 떴어요.'],
+   ['앤','정말 무너지면 그 구경을 놓치잖아요!'],
+   ['앤','저 집 창가에 누가 앉아 있어요!'],
+   ['매슈','린드 부인 댁이란다.'],
+   ['앤','그럼 저를 데리러 가실 때도 보셨겠네요!'],
+   ['앤','저 개울도 집에 가는 길일까요? 물소리가 꼭 콧노래 같아요.'],
+   ['앤','이제 저 나무들 뒤에 뭐가 나올지 맞혀 볼까요?'])
+ }
+ return {moving,arrival}
+}
+let ridingScript49,lastRider49
+function rideState49(){
+ if(s.ride49?.stage!==s.stage)s.ride49={stage:s.stage,i:0,left:0}
+ if(ridingScript49?.state!==s.ride49){
+  ridingScript49={state:s.ride49,...roadLines49(s.stage)}
+  lastRider49=null
+ }
+ return ridingScript49
+}
+function arrive49(){
+ const {state,moving,arrival}=rideState49()
+ chatter49.hidden=true
+ const i=state.i+(state.left>0&&state.read>=1.15?1:0)
+ // A quick driver can reach the landmark before hearing all the story.
+ // Leave the optional chatter on the road, but retain every essential line.
+ return [...moving.slice(i,s.stage===4?1:moving.length),...arrival]
+}
+function rideTick49(dt){
+ if(s.week||!riding()||!talk.hidden||document.hidden||document.querySelector('dialog[open]')||film||opening()){
+  chatter49.hidden=true;return
+ }
+ const {state,moving}=rideState49()
+ if(state.left>0){
+  state.read=(state.read||0)+dt
+  state.left=Math.max(0,state.left-dt)
+  if(!state.left){state.i++;state.read=0}
+ }
+ if(!state.left&&s.stage===4){
+  // Keep the window exchange together, even if a fast driver has passed it.
+  const x=s.x-yardX,y=s.y-yardY
+  if(state.i===3&&x>1300)state.i=6
+  if(state.i===6&&x>1520)state.i=7
+  if(state.i===3&&y>880||state.i===6&&x<1275||state.i===7&&x<1450){
+   chatter49.hidden=true;return
+  }
+ }
+ const line=moving[state.i]
+ if(!line){chatter49.hidden=true;return}
+ if(!state.left&&(
+   (s.stage===2&&state.i>=5&&s.x<889)||
+   (s.stage===3&&state.i>=1&&s.x<1240))){
+  chatter49.hidden=true;return
+ }
+ const [name,text]=line
+ if(lastRider49!==line){
+  lastRider49=line
+  state.left=state.left||cap(.85+text.length*.077,2.1,5.2)
+  rider49.textContent=name
+  words49.textContent=text
+  chatter49.dataset.speaker=name
+  noteLine(name,text)
+ }
+ chatter49.hidden=false
+ const anchor=(s.x-camX+(s.face===3?1:-1)*(name==='매슈'?10:37))*innerWidth/vw
+ const w=chatter49.offsetWidth,h=chatter49.offsetHeight
+ const left=cap(anchor-w/2,9,innerWidth-w-9)
+ const top=(s.y-camY-82)*innerHeight/vh-h
+ const below=top<78
+ chatter49.classList.toggle('below',below)
+ chatter49.style.left=Math.round(left)+'px'
+ chatter49.style.top=Math.round(below?Math.min(innerHeight-h-12,(s.y-camY+14)*innerHeight/vh):top)+'px'
+ chatter49.style.setProperty('--tail',cap(anchor-left,24,w-24)+'px')
+}
+
+if(s.stage>=4)moveFinds49()
 const riding=()=>!s.parked&&s.stage>=2&&s.stage<=4
 function walkBreak(){
  if(!talk.hidden||!riding())return
@@ -1811,7 +2254,8 @@ function clear(x,y,ride=riding()){
  if(s.stage>=5&&((!s.settled||life().served?.day!==life().day||life().served.who!=='매슈'||!morning())&&dist(x,y,1940,604)<19||Math.abs(x-1868)<45&&y>630&&y<653))return false
  }
  if(s.room)return roomsClear(x,y)
- if(x<58||x>2220||y<115||y>940||x<527&&y>702)return false
+ if(s.stage>=4)return laneClear49(x,y,ride)
+ if(x>1590||x<58||x>2220||y<115||y>940||x<527&&y>702)return false
  if(ride&&!roadBound(x,y))return false
  if(water(x,y)&&(y<391||y>425))return false
  if(solids.some(([a,b,w,h])=>x>a-5&&x<a+w+5&&y>b-1&&y<b+h+4))return false
@@ -1943,7 +2387,7 @@ function baseUpdate(){
  if(ready)$('help').hidden=true
  if(s.coast)return coastUpdate()
  const x=s.x
- label('place',x<535?'브라이트 리버 역':x<816?'호텔 마당':x<1165?(s.stage>=3?'기쁨의 하얀 길':'사과꽃 길'):x<1330?'뉴브리지':x<1670?(s.stage>=4?'반짝이는 호수':'배리 씨네 연못'):'초록지붕집')
+ label('place',s.stage>=4?laneName49():x<535?'브라이트 리버 역':x<816?'호텔 마당':x<1165?(s.stage>=3?'기쁨의 하얀 길':'사과꽃 길'):x<1330?'뉴브리지':x<1670?(s.stage>=4?'반짝이는 호수':'배리 씨네 연못'):'초록지붕집')
  if(gateHere()&&dist(s.x,s.y,...gate)<33){
   focus=gate;label('goal','헛간과 과수원으로');label('go','농장 산책　›');go.hidden=!talk.hidden;return
  }
@@ -1982,11 +2426,12 @@ function act(){
  let n=s.stage
  if(!n)s.face=s.x<399?1:3
  if(n===5)s.face=2
- speak(events[n][3],()=>{
+ speak(riding()?arrive49():events[n][3],()=>{
  s.stage++
  if(n===0){footsteps=[];companion={x:399,y:649,face:3,phase:0};s.face=s.x<399?1:3}
  if(n===1){s.x=670;s.y=654;s.face=1;toast('마차를 몰고 동쪽 꽃길로 가요')}
  if(n===2)toast('기쁨의 하얀 길　·　이름을 지었어요')
+ if(n===3)bridge49()
  if(n===3)toast('반짝이는 호수　·　이름을 지었어요')
  if(n===4){s.x=1918;s.y=639;s.face=2}
  if(n===5)toast('현관에서 부엌으로 들어갈 수 있어요')
@@ -2007,6 +2452,7 @@ $('fieldExtra').onclick=()=>{
 function navigate(tx,ty){
  pending=null
  if(inTown())return navigateTown(tx,ty)
+ if(s.stage>=4&&!s.coast&&!s.room&&!s.returnTo&&!s.quest)return laneNavigate49(tx,ty)
  const step=8,n=285,len=n*129,from=new Int32Array(len).fill(-1),queue=new Int32Array(len)
  const root=Math.round(s.y/step)*n+Math.round(s.x/step)
  let head=0,tail=1,best=root,score=Infinity
@@ -2255,7 +2701,8 @@ function move(dt){
   dx=path.length?path.at(-1)[0]-s.x:0
   dy=path.length?path.at(-1)[1]-s.y:0
  }else{
-  if(riding()&&dx&&!dy)dy=cap((ry(x+dx*12)-y)/12,-1.45,1.45)
+  if(riding()&&s.stage===4&&dx&&!dy)[dx,dy]=laneSteer49(x,y,Math.sign(dx))
+  else if(riding()&&dx&&!dy)dy=cap((ry(x+dx*12)-y)/12,-1.45,1.45)
   if(riding()&&drag?.move&&!keys.size)speed*=Math.min(1,Math.hypot(vx,vy))
  }
  const r=Math.hypot(dx,dy)
@@ -2267,7 +2714,7 @@ function move(dt){
  else path=[]
  }
  let d=dist(x,y,s.x,s.y)
- if(riding()){if(Math.abs(s.x-x)>.12)s.face=s.x>x?1:3}
+ if(riding()){if(Math.abs(s.x-x)>.12&&(s.stage!==4||Math.abs(s.x-x)>Math.abs(s.y-y)*.65))s.face=s.x>x?1:3}
  updateGait(x,y,dt)
  followMotion(s.x-x,s.y-y,d,dt)
  if(moving&&!d)save()
@@ -2319,7 +2766,7 @@ function trackCamera(map,x,y){
  // Two canvas pixels per world unit.
  camX=Math.round(followX*2)/2;camY=Math.round(followY*2)/2
 }
-function dusk(){
+function dusk(layers){
  const v=cap((s.x-890)/1020,0,1)
  c.save()
  c.globalAlpha=.1+v*.22
@@ -2332,7 +2779,7 @@ function dusk(){
  halo.addColorStop(0,'#ffffc3');halo.addColorStop(.28,'#ffaf38');halo.addColorStop(1,'#ff7e2900')
  c.globalAlpha=a;c.fillStyle=halo;c.fillRect(x-r,y-r,2*r,2*r)
  }
- for(const o of props)if(o.img.height===72&&Math.abs(s.x-o.x)<vw*.7)light(o.x,o.y-49,30+Math.sin(elapsed*2+o.x)*2,.55+v*.23)
+ for(const o of layers)if(o.img.height===72&&Math.abs(s.x-o.x)<vw*.7)light(o.x,o.y-49,30+Math.sin(elapsed*2+o.x)*2,.55+v*.23)
  if(v>.4)for(let i=0;i<29;i++){
  let x=camX+(i*159)%vw+Math.sin(elapsed*.5+i)*8,y=camY+(i*67)%vh+Math.sin(i+elapsed)*3
  light(x,y,5,v*(.5+Math.sin(i+elapsed*2)*.45))
@@ -2386,9 +2833,8 @@ function draw(){
  if(opening())return introDraw()
  if(s.coast&&!s.coast.returning)return coastDraw()
  if(s.room)return houseDraw()
- const foot=vh*(vh>vw?.57:.56)
- trackCamera('road',edgePan(s.x-vw*.46,W-vw,vw),edgePan(s.y-safeFoot(foot),H-vh,vh))
- c=view;c.save();c.translate(-camX,-camY);stamp(land,0,0)
+ const layers49=roadView49()
+ if(s.stage<4){
  roadBreeze(0,0)
  if(camX+vw>1160&&camX<1700)for(let i=0;i<140;i++){
  let x=1170+(i*37)%490,y=38+(i*113)%720
@@ -2404,8 +2850,9 @@ function draw(){
  wrap(x,y,()=>{c.scale(dir,1);box(-13,3,21,1,'#fffbd799');oval(0,0,5,3,i?'#ffda78':'#fff8d9');oval(4,-4,3,3,i?'#ffda78':'#fff8d9');box(6,-4,1,1,dark);box(7,-3,3,2,'#ec8540')})
  }
  }
+ }
  if(path.length){let [x,y]=path[0];oval(x,y,6,3,'#fff6c7');oval(x,y,4,2,'#be7837')}
- let visible=props.filter(o=>o.x>camX-144&&o.x<camX+vw+144&&o.y>=camY-10&&o.y<camY+vh+220)
+ let visible=layers49.filter(o=>o.x>camX-144&&o.x<camX+vw+144&&o.y>=camY-10&&o.y<camY+vh+220)
  const actor=(x,y,fn)=>visible.push({x,y,fn})
  if(!s.stage)actor(399,649,()=>{oval(399,649,13,4,shadow);wrap(399,649,()=>idleAdult(false,s.x<399?3:1))})
  if(s.stage===1)actor(companion.x,companion.y,()=>{const f=companion;drawWalker(f,f.x,f.y,false,f.face,false)})
@@ -2437,10 +2884,10 @@ function draw(){
  if(x>810&&x<1230||x<540||x>1770){
  box(x+Math.sin(i+elapsed*2)*8,y,2,1,i%2?'#fff4dc':'#ffbea7')
  }}
- if(s.stage>=3&&s.x>820&&s.x<1230){
+ if(s.stage===3&&s.x>820&&s.x<1230){
  for(let i=0;i<40;i++){let x=878+(i*37+elapsed*4)%330,y=ry(x)+Math.sin(elapsed+i)*33;box(x,y,2,2,'#fffdea')}
  }
- if(!morning()||s.coast?.index===8)dusk()
+ if(!morning()||s.coast?.index===8)dusk(layers49)
  if(!talk.hidden){
  const who=$('who').textContent
  const mat=who.includes('매슈')
@@ -2479,25 +2926,14 @@ function openMap(notebook){
  })
  $('chart').hidden=opening()
  const ctx=$('chart').getContext('2d')
- ctx.drawImage(land,0,0,620,253)
- for(let o of props)ctx.drawImage(o.img,(o.x-o.ax)*620/W,(o.y-o.ay)*253/H,o.img.width*620/W,o.img.height*253/H)
  ctx.textAlign='center';ctx.font='bold 17px Book'
  function dot(x,y,k,r){ctx.fillStyle=k;ctx.beginPath();ctx.arc(x,y,r,0,pi*2);ctx.fill()}
- for(let i=0;i<events.length;i++){
- const [x,y]=events[i],a=x*620/W,b=y*253/H
- const offset=i===4?61:0
- ctx.fillStyle='#203932';ctx.fillRect(a-31,b-44+offset,62,26);ctx.fillStyle='#fff7cd'
- ctx.fillText(['역','호텔','꽃길','연못','언덕','집'][i],a,b-25+offset)
- dot(a,b,'#45372b',8);dot(a,b,i<s.stage?'#a6db77':i===s.stage?'#ffd14c':'#f5e9bb',5)
- }
  if(s.coast&&!s.coast.returning){
   ctx.drawImage($('shore'),0,0,620,253)
   const pos=34+Math.min(s.coast.pos,5)*110
   dot(pos,189,'white',8);dot(pos,189,'#c14a28',5)
  }else{
-  ctx.fillStyle='#203932';ctx.fillRect(298,115,78,24);ctx.fillStyle='#fff7cd';ctx.fillText('뉴브리지',337,133)
-  const [x,y]=s.room?[1973,586]:inTown()?[s.x+west,s.y-south]:[s.x,s.y]
-  if(!inTown()||s.y>970&&s.x<995){dot(x*620/W,y*253/H,'white',8);dot(x*620/W,y*253/H,'#c14a28',5)}
+  routeChart49(ctx,dot)
  }
  $('route').textContent=inTown()?'첫 여행의 길 · 브라이트 리버 역에서 초록지붕집까지':s.stage===6?'초록지붕집에 도착했어요':'빨강은 내 위치　·　노랑은 다음 목적지'
  $('entries').replaceChildren()
@@ -2611,7 +3047,7 @@ function loop(t){
   const y=go.hidden?'':Math.ceil(innerHeight-go.getBoundingClientRect().top+9)+'px'
   if($('toast').style.bottom!==y)$('toast').style.bottom=y
  }
- score(dt);greetTick(dt);if(salute.hidden)museTick(dt);thoughtTick(dt)
+ rideTick49(dt);score(dt);greetTick(dt);if(chatter49.hidden){if(salute.hidden)museTick(dt);thoughtTick(dt)}else{hush();thoughtNote.hidden=true}
  requestAnimationFrame(loop)
 }
 function beginJourney(){

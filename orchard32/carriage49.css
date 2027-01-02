@@ -1,0 +1,19 @@
+#carriageTalk49{
+ position:fixed;z-index:5;pointer-events:none;box-sizing:border-box;
+ width:max-content;max-width:min(304px,calc(100vw - 18px));padding:10px 16px;
+ font:16px/1.48 Book,serif;word-break:keep-all;overflow-wrap:anywhere;
+ color:#4d3024;--paper:#fff5dd;background:var(--paper);
+ border:1px solid #b08157;border-radius:21px 24px 18px 22px;
+ box-shadow:0 3px 7px #4c270f38,inset 0 0 0 3px #fffdf280;
+}
+#carriageTalk49 strong{color:#a0462c;margin-right:.55em;font-size:.86em}
+#carriageTalk49[data-speaker="매슈"] strong{color:#346658}
+#carriageTalk49[data-speaker="이야기"]{--paper:#fbecd1;font-size:15px}
+#carriageTalk49[data-speaker="이야기"] strong{display:none}
+#carriageTalk49:not([data-speaker="이야기"])::after{
+ content:"";position:absolute;left:var(--tail);bottom:-7px;width:12px;height:12px;
+ background:var(--paper);border:solid #b08157;border-width:0 1px 1px 0;
+ transform:translateX(-50%) rotate(45deg);
+}
+#carriageTalk49.below::after{top:-7px;rotate:180deg}
+@media(max-height:450px){#carriageTalk49{font-size:14px;max-width:min(390px,66vw);padding:6px 13px}}

@@ -24,6 +24,7 @@ function newbridge(){
  }
  props.sort((a,b)=>a.y-b.y)
 }
+const pondBend=[[934,1086],[987,1109],[1052,1093],[1130,1010],[1160,904],[1110,766]]
 function southRoad(){
  const previous=trailWeight
  trailWeight=new Uint8Array(mapWidth*mapHeight).fill(25)
@@ -32,7 +33,7 @@ function southRoad(){
  const woods=props.filter(o=>o.kind!=null&&o.kind!==3)
  const bankTree=(x,y)=>valleyLayers.push({...pick(woods),x,y})
  // Extend the existing lane to meet the bend beyond the pond.
- const bend=[[934,1086],[987,1109],[1052,1093],[1130,1010],[1160,904],[1110,766]]
+ const bend=pondBend
  const fork=[[116,954],[154,1020],[234,1190]]
  valleyLand=make(mapWidth,mapHeight,west,0,()=>{
   box(-west,0,mapWidth,mapHeight,'#a2b85b')
@@ -261,10 +262,10 @@ function townClear(x,y){
 }
 
 // A* favours the red roads on long walks. Direct input can still cross meadows.
-function navigateTown(tx,ty){
+function navigateTown(tx,ty,startX=s.x,startY=s.y,passable=townClear){
  villageGround()
  const stride=mapWidth/8,n=stride*(mapHeight/8),index=(x,y)=>Math.round(y/8)*stride+Math.round((x+west)/8)
- const root=index(s.x,s.y),cost=new Float64Array(n).fill(Infinity),from=new Int32Array(n).fill(-1)
+ const root=index(startX,startY),cost=new Float64Array(n).fill(Infinity),from=new Int32Array(n).fill(-1)
  const heap=[],visited=new Uint8Array(n)
  function push(v,score){
   let i=heap.length
@@ -302,7 +303,7 @@ function navigateTown(tx,ty){
    const v=u+dirs[k]
    if(visited[v])continue
    const a=(v%stride)*8-west,b=Math.floor(v/stride)*8
-   if(!townClear(a,b)||!townClear((x+a)/2,(y+b)/2))continue
+   if(!passable(a,b)||!passable((x+a)/2,(y+b)/2))continue
    const g=cost[u]+trailWeight[b*mapWidth+a+west]*(k<4?1:1.4143)
    if(g>=cost[v])continue
    cost[v]=g;from[v]=u;push(v,g+dist(a,b,tx,ty)*1.25)
