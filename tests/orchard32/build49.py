@@ -44,7 +44,13 @@ game = game.replace(" layer.animate([{opacity:1}", """ if(openingCut){
  layer.animate([{opacity:1}""")
 head = head.replace('</style><title>',(root/'carriage49.css').read_text('utf8')+'</style><title>')
 game = game.replace('const riding=()', (root/'carriage49.js').read_text('utf8')+'\nconst riding=()')
-game = game.replace("if(n===1){s.x=670;s.y=654;s.face=1;toast('마차를 몰고 동쪽 꽃길로 가요')}", "if(n===1){s.x=670;s.y=654;s.face=1}")
+game = game.replace("  if(n===1){s.x=670;s.y=654;s.face=1;toast('마차를 몰고 동쪽 꽃길로 가요')}", "")
+game = game.replace(" speak(events[n][3],()=>{", """ if(n===1){
+  stop();hush();s.stage=2;s.x=670;s.y=654;s.face=1
+  delete s.parked;delete s.ride49
+  update();save();return
+ }
+ speak(events[n][3],()=>{""")
 game = game[:game.index(' if(n===2)toast(\'기쁨')] + game[game.index(' })\n }else{\n const f=focus'):]
 game = game.replace('score(dt);greetTick(dt);','rideTick49(dt);score(dt);greetTick(dt);')
 game = game.replace('if(salute.hidden)museTick(dt);thoughtTick(dt)', 'if(chatter49.hidden){if(salute.hidden)museTick(dt);thoughtTick(dt)}else{hush();thoughtNote.hidden=true}')
@@ -64,7 +70,7 @@ game = game.replace('function approach(t){','function approach(t){\n if(riding()
 game = game.replace('if(!s.guide&&talk.hidden&&s.quest','if(riding()||arriving49())return\n if(!s.guide&&talk.hidden&&s.quest')
 game = game.replace('if(s.guide&&event&&event!==focus)', 'if(!riding()&&s.guide&&event&&event!==focus)')
 game = game.replace('if(s.guide)finds.forEach', 'if(!riding()&&s.guide)finds.forEach')
-game = game.replace("if(!talk.hidden)return more()\n document.activeElement.blur()", "if(!talk.hidden)return more()\n if(riding()||arriving49())return\n document.activeElement.blur()")
+game = game.replace("if(!talk.hidden)return more()\n document.activeElement.blur()", "if(!talk.hidden)return more()\n if(riding())return nextRideLine49()\n if(arriving49())return\n document.activeElement.blur()")
 game = game.replace("if(!talk.hidden)return\n if(e.code===\"KeyF\"", "if(!talk.hidden||riding()||arriving49())return\n if(e.code===\"KeyF\"")
 game = game.replace("label('place',x<535", "label('place',s.stage>=4?laneName49():x<535")
 game = game.replace('if(x<58||', 'if(s.stage>=4)return laneClear49(x,y,ride)\n if(x>1590||x<58||')
@@ -89,6 +95,8 @@ game = game.replace('function update(){','function update(){baseUpdate();if(arri
 game = game.replace('walkResidents(dt);tickPasture','walkResidents(dt);if(!diary().finished)tickPasture')
 game = game.replace('update();if(s.stationIntro)', 'update();if(s.week)weekStart();else if(s.stationIntro)')
 # Keep week-specific overrides inert during the journey, including the map and time controls.
+spring = (root/'spring.js').read_text('utf8').split('function pressedStrip(seq)')[0]
+head = head.replace('<script src="spring.js?v=340"></script>', '<script>'+spring+(root/'press49.js').read_text('utf8')+'</script>')
 page = head + game + """</script>
 <script>if(!s.week)document.write('<template id="later49">')</script>
 <link rel="stylesheet" href="week.css""" + week.replace('</html>','</template></html>')
