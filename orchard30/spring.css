@@ -1,0 +1,44 @@
+@font-face{font-family:Menu;src:url(korean.woff2)}@font-face{font-family:Menu;src:url(latin.woff2)}
+#hud,#actions button,#wander,#go,#dream,#walk,dialog,dialog button,#goal,#clockFace,#help,#toast{font-family:Menu,sans-serif;font-weight:600}
+#hud,#actions button,#wander,#dream,#walk,#go,#help,#talk,dialog{border:none;outline:none;box-shadow:0 4px 14px #33171842,inset 0 0 0 1px #c5a16a88}
+#hud,#actions button,#wander,#dream,#go,#walk{background:#183e37f5;color:#fff3dc;border-radius:32px}
+#hud{padding:7px 17px 7px 64px;min-height:60px;max-width:calc(100vw - 119px)}
+#hud .badge,#timeIcon{display:none}
+#hud:before{content:'';position:absolute;left:6px;top:50%;transform:translateY(-50%);width:47px;height:47px;border:1px solid #edd29c;border-radius:100%;background:radial-gradient(ellipse 45px 20px at 75% 103%,#305448 98%,transparent),radial-gradient(ellipse 40px 19px at 5% 90%,#647755 95%,transparent),radial-gradient(circle at 64% 38%,#fff7c4 0 6px,#fff9ce55 7px,transparent 15px),linear-gradient(#ef9871,#ffe4af);transition:filter 1s}
+#hud[data-light="1"]:before{filter:hue-rotate(155deg)}
+#hud[data-light="0"]:before{filter:hue-rotate(18deg)}
+#hud[data-light="3"]:before{background:radial-gradient(ellipse 45px 20px at 75% 103%,#203c3c 98%,transparent),radial-gradient(ellipse 40px 19px at 5% 90%,#516354 95%,transparent),radial-gradient(circle at 63% 26%,#304368 0 7px,transparent 7.5px),radial-gradient(circle at 56% 32%,#fff5b5 0 8px,transparent 8.5px),linear-gradient(#243759,#94687a)}
+#hud b{font:700 16px Menu,sans-serif;color:#fffae8}#clockFace,#goal{color:#ffdf9c;font-size:12px}#goal{display:none}#actions button{height:45px;min-width:45px;padding:0 11px}#actions #music{font-size:21px}
+#wander{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:12px;padding:11px 17px;font-size:15px;color:#2e4c3e;background:#ffefd1}
+#dream,#walk{top:84px}#go{background:#fcf0d8;color:#24463e;padding:11px 20px}#help{bottom:77px;border-radius:22px;white-space:normal;text-align:center;max-width:92vw;width:max-content;pointer-events:none}
+#talk{background:#fff5e1f7;border-radius:27px 27px 12px 12px}
+dialog,#journal,#offer{border-radius:26px;background:linear-gradient(110deg,#fff9e9,#f5e8cd);color:#2a493d}
+dialog::backdrop{background:#102b2899;backdrop-filter:blur(3px)}
+dialog button,#journal nav button,#offer button{border-radius:25px}
+#play.sheet{position:fixed;width:min(490px,94vw);max-height:91dvh;padding:24px;text-align:left;overscroll-behavior:contain}
+.sheet>small{font-size:12px;color:#966336;letter-spacing:.1em}
+.sheet h2{margin:5px 0 0;font-size:25px}.sheet p{font:15px/1.7 Book;margin:4px 0 16px;color:#694d36}
+#springOpts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#springOpts button{background:#fffbef;border-radius:15px;border:1px solid #b893552e;color:#264c41;text-align:left;display:flex;flex-direction:column;justify-content:center;margin:0;padding:12px;font-size:16px;min-height:53px;line-height:1.35}
+#springOpts button:first-child{background:#214f45;color:#ffefc5}#springOpts button:hover{box-shadow:inset 0 0 0 1px #c39757}
+#springOpts small:not(:empty){font-size:13px;opacity:.85;margin-top:4px}
+#springOpts button:last-child:nth-child(odd){grid-column:1/-1}
+.sheet form{display:flex;margin-top:10px}.sheet input{width:0;flex:1;background:#fffcf0;border:1px solid #ae936b66;border-radius:16px;padding:10px;font:16px Menu;user-select:text}
+#play .dismiss{position:absolute;right:10px;top:9px;font:24px Arial;padding:0;width:40px;height:40px}
+#play.wind{max-width:none;max-height:none;padding:0;width:100vw;height:100dvh;border-radius:0;background:#18383233;overflow:hidden}
+#play.wind::backdrop{background:#172f2126;backdrop-filter:none}
+#windField{touch-action:none;outline:0}
+#tally{position:absolute;pointer-events:none;left:50%;top:12px;transform:translateX(-50%);width:max-content;max-width:72vw;color:#fff5d8;background:#143e36ed;padding:8px 17px;border-radius:24px;text-align:center}
+@media(max-width:530px){#go{bottom:72px}#help{bottom:122px}#play.sheet{padding:21px 15px}#springOpts button{font-size:15px;padding:10px}#timeLeft{display:none}}
+@media(max-width:360px){#hud b{font-size:13px}#hud{padding-right:9px}#clockFace{font-size:11px}}
+
+#hud.storyGoal #goal{display:block;max-width:42vw;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+body:has(#play.wind[open]) :is(#hud,#actions,#wander,#help,#go,#dream,#toast){visibility:hidden}
+
+#springOpts button small{color:inherit}
+#springOpts canvas{width:100%;max-width:155px;align-self:center;margin:0 auto 8px}
+#springOpts button:has(canvas){justify-content:end}
+#play.sheet:has(canvas){width:min(560px,94vw)}
+#play.sheet:has(canvas) #springOpts{grid-template-columns:repeat(3,1fr)}
+#play.sheet:has(canvas) #springOpts button:last-child{grid-column:1/-1}
+@media(max-width:460px){#springOpts button:has(canvas){padding:6px;font-size:13px}#springOpts button:has(canvas) small{font-size:12px}}

@@ -1,0 +1,15 @@
+#track{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}#track span{white-space:nowrap;font-size:12px}#track span:nth-child(n+11):not(.done):not(.now){display:none}
+#play.challenge{width:min(92vw,476px);padding:20px 14px;text-align:center;max-height:94dvh}
+.challenge h2{margin:0;font: bold 22px Book}
+#play.challenge p{margin:10px auto;font:16px/1.55 Book;max-width:90%;word-break:keep-all}
+.skillView{position:relative;height:min(29dvh,165px);border-radius:12px;background:url(village.png) left bottom/300% 300%;overflow:hidden}
+.skillView.boat{background-position:50% 0}
+.skillView:before{content:'';position:absolute;inset:0;background:#18192f44}
+.skillView span,.skillView i{position:absolute;top:53%;transform:translate(-50%,-50%)}
+.skillView span{height:60%;border:3px solid #fff6aa;border-radius:50%;box-shadow:0 0 15px #ffc65c,inset 0 0 20px #ffda69;background:#ffda6938}
+.skillView.boat span{height:100%;border-radius:6px}
+.skillView i{font:32px Book;color:white;text-shadow:0 0 12px gold}
+.skillView.boat i{top:65%}
+#play.challenge small{display:block;margin:10px auto}
+#play.challenge button:not(.dismiss){background:#215447;color:white;min-height:44px;padding:8px 14px;font-size:16px;margin:3px}
+#play.challenge button.pass{color:#554227;background:transparent;font-size:14px}
